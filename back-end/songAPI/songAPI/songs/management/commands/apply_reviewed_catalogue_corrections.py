@@ -192,6 +192,7 @@ EXPLICIT_CORRECTIONS = {
     3841: ('Outra Vez', 'Antônio Carlos Jobim'),
     3843: ('O Barquinho', 'Roberto Menescal, Ronaldo Bôscoli'),
     3844: ('Bolinha de Papel', 'Geraldo Pereira'),
+    3847: ('O Amor em Paz', 'Antônio Carlos Jobim, Vinícius de Moraes'),
     3848: ('Você e Eu', 'Carlos Lyra, Vinícius de Moraes'),
     3850: ('Coisa Mais Linda', 'Carlos Lyra, Vinícius de Moraes'),
     3852: ('Insensatez', 'Antônio Carlos Jobim, Vinícius de Moraes'),
