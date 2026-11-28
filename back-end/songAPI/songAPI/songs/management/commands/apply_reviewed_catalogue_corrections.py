@@ -166,6 +166,7 @@ EXPLICIT_CORRECTIONS = {
         'Essa nega fulô',
         'Dorival Caymmi, Jorge de Lima, Osvaldo Santiago',
     ),
+    3498: ('O Samba da Minha Terra', 'Dorival Caymmi'),
     3575: ('Jobiniando', 'Ivan Lins, Martinho da Vila'),
     3599: ('Emoriô', 'Gilberto Gil, João Donato'),
     3620: ('Ê Menina', 'Gutemberg Guarabyra, João Donato'),
@@ -190,9 +191,10 @@ EXPLICIT_CORRECTIONS = {
     3839: ('Discussão', 'Antônio Carlos Jobim, Newton Mendonça'),
     3840: ('Amor Certinho', 'Roberto Guimarães'),
     3841: ('Outra Vez', 'Antônio Carlos Jobim'),
+    3842: ('O Samba da Minha Terra', 'Dorival Caymmi'),
     3843: ('O Barquinho', 'Roberto Menescal, Ronaldo Bôscoli'),
     3844: ('Bolinha de Papel', 'Geraldo Pereira'),
-    3847: ('O Amor em Paz', 'Antônio Carlos Jobim, Vinícius de Moraes'),
+    3847: ('Amor em Paz', 'Antônio Carlos Jobim, Vinícius de Moraes'),
     3848: ('Você e Eu', 'Carlos Lyra, Vinícius de Moraes'),
     3850: ('Coisa Mais Linda', 'Carlos Lyra, Vinícius de Moraes'),
     3852: ('Insensatez', 'Antônio Carlos Jobim, Vinícius de Moraes'),
@@ -209,13 +211,17 @@ def normalize_artist_text(value):
 
 
 def song_identity(title, artist_text):
-    """Return an order-, case-, accent-, and punctuation-insensitive identity."""
+    """Return a tolerant identity for safely grouping physical song versions."""
     artists = sorted(
         normalize_search_text(name)
         for name in artist_text.split(',')
         if name.strip()
     )
-    return normalize_search_text(title), tuple(artists)
+    normalized_title = normalize_search_text(title)
+    title_parts = normalized_title.split(maxsplit=1)
+    if len(title_parts) == 2 and title_parts[0] in {'a', 'as', 'o', 'os'}:
+        normalized_title = title_parts[1]
+    return normalized_title, tuple(artists)
 
 
 def build_plan(songs):

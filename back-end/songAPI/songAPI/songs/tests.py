@@ -36,6 +36,18 @@ class SongsAuthenticationTests(TestCase):
             song_identity('a ra', 'João Donato, Caetano Veloso'),
         )
 
+    def test_catalogue_identity_ignores_optional_leading_portuguese_article(self):
+        self.assertEqual(
+            song_identity(
+                'O Amor em Paz',
+                'Antônio Carlos Jobim, Vinícius de Moraes',
+            ),
+            song_identity(
+                'Amor em Paz',
+                'Vinícius de Moraes, Antônio Carlos Jobim',
+            ),
+        )
+
     def test_artist_parser_preserves_compound_name_containing_e(self):
         self.assertEqual(
             split_artist_text('Carlos Lyra, Nelson Lins e Barros'),
