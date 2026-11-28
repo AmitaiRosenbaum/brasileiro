@@ -1092,6 +1092,54 @@
       "page_overrides": {
         "18": {"artist": "Noel Rosa"}
       }
+    },
+    {
+      "name": "Joao_Gilberto",
+      "title": "João Gilberto",
+      "preamble": 2,
+      "max_pages": 38,
+      "expected_song_count": 36,
+      "review_status": "approved",
+      "review_notes": "One-song-per-page edition; boundaries and metadata transcribed from the contents and composer notes on 2026-11-29. User approved deployment on 2026-11-29.",
+      "manual_start_pages": [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+        15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+        27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
+      ],
+      "allowed_one_page_starts": [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+        15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+        27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
+      ],
+      "reviewed_titles": [
+        "Chega de Saudade", "Lobo Bobo", "Brigas Nunca Mais", "Hô-bá-lá-lá",
+        "Saudade Fez um Samba", "Maria Ninguém", "Desafinado", "Rosa Morena",
+        "Morena boca de ouro", "Bim Bom", "Aos Pés da Cruz", "É Luxo Só",
+        "Samba de uma nota só", "Doralice", "Só em Teus Braços",
+        "Trevo de quatro folhas", "Se é tarde, me perdoa", "Um abraço no Bonfá",
+        "Meditação", "O Pato", "Corcovado", "Discussão", "Amor Certinho",
+        "Outra Vez", "Samba da minha terra", "O Barquinho", "Bolinha de Papel",
+        "Saudade da Bahia", "A primeira vez", "O amor em paz", "Você e Eu",
+        "Trem de ferro", "Coisa Mais Linda", "Presente de Natal", "Insensatez",
+        "Este Seu Olhar"
+      ],
+      "reviewed_artists": [
+        "Antônio Carlos Jobim e Vinícius de Moraes", "Carlos Lyra e Ronaldo Bôscoli",
+        "Antônio Carlos Jobim e Vinícius de Moraes", "João Gilberto",
+        "Carlos Lyra e Ronaldo Bôscoli", "Carlos Lyra",
+        "Antônio Carlos Jobim e Newton Mendonça", "Dorival Caymmi", "Ary Barroso",
+        "João Gilberto", "Marino Pinto e José Gonçalves", "Ary Barroso e Luiz Peixoto",
+        "Antônio Carlos Jobim e Newton Mendonça", "Antônio Almeida e Dorival Caymmi",
+        "Antônio Carlos Jobim", "Mort Dixon, Harry Woods e Nilo Sérgio",
+        "Carlos Lyra e Ronaldo Bôscoli", "João Gilberto",
+        "Antônio Carlos Jobim e Newton Mendonça", "Jaime Silva e Neuza Teixeira",
+        "Antônio Carlos Jobim", "Antônio Carlos Jobim e Newton Mendonça", "Roberto Guimarães",
+        "Antônio Carlos Jobim", "Dorival Caymmi", "Roberto Menescal e Ronaldo Bôscoli",
+        "Geraldo Pereira", "Dorival Caymmi", "Bide e Marçal",
+        "Antônio Carlos Jobim e Vinícius de Moraes", "Carlos Lyra e Vinícius de Moraes",
+        "Lauro Maia", "Carlos Lyra e Vinícius de Moraes", "Nelcy Noronha",
+        "Antônio Carlos Jobim e Vinícius de Moraes", "Antônio Carlos Jobim"
+      ]
     }
   ]
 }

@@ -170,6 +170,32 @@ EXPLICIT_CORRECTIONS = {
     3599: ('Emoriô', 'Gilberto Gil, João Donato'),
     3620: ('Ê Menina', 'Gutemberg Guarabyra, João Donato'),
     3635: ('Nana das Águas', 'Geraldo Carneiro, João Donato'),
+    # João Gilberto Songbook audit approved on 29 November 2026. These rows
+    # are alternate physical scores of songs already present in production.
+    3818: ('Chega de Saudade', 'Antônio Carlos Jobim, Vinícius de Moraes'),
+    3819: ('Lobo Bobo', 'Carlos Lyra, Ronaldo Bôscoli'),
+    3820: ('Brigas Nunca Mais', 'Antônio Carlos Jobim, Vinícius de Moraes'),
+    3822: ('Saudade Fez um Samba', 'Carlos Lyra, Ronaldo Bôscoli'),
+    3823: ('Maria Ninguém', 'Carlos Lyra'),
+    3824: ('Desafinado', 'Antônio Carlos Jobim, Newton Mendonça'),
+    3825: ('Rosa Morena', 'Dorival Caymmi'),
+    3827: ('Bim Bom', 'João Gilberto'),
+    3828: ('Aos Pés da Cruz', 'José Gonçalves, Marino Pinto'),
+    3829: ('É Luxo Só', 'Ary Barroso, Luiz Peixoto'),
+    3832: ('Só em Teus Braços', 'Antônio Carlos Jobim'),
+    3834: ('Se é tarde, me perdoa', 'Carlos Lyra, Ronaldo Bôscoli'),
+    3836: ('Meditação', 'Antônio Carlos Jobim, Newton Mendonça'),
+    3837: ('O Pato', 'Jaime Silva, Neuza Teixeira'),
+    3838: ('Corcovado', 'Antônio Carlos Jobim'),
+    3839: ('Discussão', 'Antônio Carlos Jobim, Newton Mendonça'),
+    3840: ('Amor Certinho', 'Roberto Guimarães'),
+    3841: ('Outra Vez', 'Antônio Carlos Jobim'),
+    3843: ('O Barquinho', 'Roberto Menescal, Ronaldo Bôscoli'),
+    3844: ('Bolinha de Papel', 'Geraldo Pereira'),
+    3848: ('Você e Eu', 'Carlos Lyra, Vinícius de Moraes'),
+    3850: ('Coisa Mais Linda', 'Carlos Lyra, Vinícius de Moraes'),
+    3852: ('Insensatez', 'Antônio Carlos Jobim, Vinícius de Moraes'),
+    3853: ('Este Seu Olhar', 'Antônio Carlos Jobim'),
 }
 
 

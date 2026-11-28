@@ -453,7 +453,30 @@ def write_index(
     for row in flagged_rows:
         lines.append(
             f"- [{row['book_title']} #{row['song_index']}: "
-            f"{row['title'] or 'MISSING TITLE'}]({row['file']}) — {row['warnings']}"
+            f"{row['title'] or 'MISSING TITLE'}](<{row['file']}>) — {row['warnings']}"
+        )
+    lines.extend(
+        [
+            "",
+            "## All candidate splits",
+            "",
+            "| # | Book | Source pages | Title | Credits | Check |",
+            "|---:|---|---:|---|---|---|",
+        ]
+    )
+    for row in rows:
+        source_pages = str(row["source_start_page"])
+        if row["source_end_page"] != row["source_start_page"]:
+            source_pages += f"–{row['source_end_page']}"
+        title = row["title"] or "MISSING TITLE"
+        file_path = path.parent / str(row["file"])
+        title_cell = (
+            f"[{title}](<{row['file']}>)" if file_path.exists() else str(title)
+        )
+        check = row["warnings"] or "—"
+        lines.append(
+            f"| {row['song_index']} | {row['book_title']} | {source_pages} | "
+            f"{title_cell} | {row['artist'] or 'MISSING ARTIST'} | {check} |"
         )
     lines.extend(
         [
