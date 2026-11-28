@@ -281,9 +281,21 @@ def build_plan(songs):
     for song in songs:
         data = plan[song.pk]
         groups[(data['title'], data['artist_text'])].append(song)
-    for group in groups.values():
+    for (canonical_title, canonical_artist_text), group in groups.items():
+        # Keep already-canonical versions in their established order, then
+        # append rows that are being moved into the group. Otherwise a newly
+        # reconciled v1 can be inserted after the old v1 and renumber every
+        # existing physical score in the group.
         for version, song in enumerate(
-            sorted(group, key=lambda item: (item.version, item.pk)),
+            sorted(
+                group,
+                key=lambda item: (
+                    item.name != canonical_title
+                    or item.artist_text != canonical_artist_text,
+                    item.version,
+                    item.pk,
+                ),
+            ),
             start=1,
         ):
             plan[song.pk]['version'] = version
