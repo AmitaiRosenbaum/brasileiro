@@ -716,6 +716,14 @@ def parse_args() -> argparse.Namespace:
         help="Upload even when the exact remote key already exists.",
     )
     parser.add_argument(
+        "--versions-preassigned",
+        action="store_true",
+        help=(
+            "Keep the versions and final filenames in the local manifest. Use this "
+            "only when they were reconciled against the live catalog beforehand."
+        ),
+    )
+    parser.add_argument(
         "--existence-check",
         choices=["list", "head"],
         default="list",
@@ -801,7 +809,11 @@ def main() -> None:
     remote_keys = None
     if not args.manifest_only:
         remote_keys = list_remote_keys(client, args.bucket, args.prefix)
-    adapted_songs = adapt_local_versions(remote_songs, songs, remote_keys=remote_keys)
+    adapted_songs = (
+        songs
+        if args.versions_preassigned
+        else adapt_local_versions(remote_songs, songs, remote_keys=remote_keys)
+    )
     merged_songs = reindex_manifest_songs([*remote_songs, *adapted_songs])
     legacy_duplicates = duplicate_identity_version_files(remote_songs)
     if legacy_duplicates:
