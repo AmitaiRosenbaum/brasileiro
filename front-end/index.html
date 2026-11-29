@@ -8,6 +8,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // PDF.js uses this newer Promise API. Older iPadOS Safari releases do
+      // not provide it, so install the small standards-compatible polyfill
+      // before the application module (and PDF.js) is evaluated.
+      if (!Promise.withResolvers) {
+        Promise.withResolvers = function () {
+          let resolve;
+          let reject;
+          const promise = new Promise(function (resolvePromise, rejectPromise) {
+            resolve = resolvePromise;
+            reject = rejectPromise;
+          });
+          return { promise: promise, resolve: resolve, reject: reject };
+        };
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

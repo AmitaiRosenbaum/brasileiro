@@ -1,9 +1,17 @@
-import { Alert, Box, CircularProgress, Stack, Typography } from "@mui/material";
-import { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { Component, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
+  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
   import.meta.url,
 ).toString();
 
@@ -21,13 +29,68 @@ function LoadingMessage() {
   );
 }
 
-export default function PdfViewer({ title, url }: PdfViewerProps) {
+type PdfErrorBoundaryProps = {
+  children: ReactNode;
+  url: string;
+};
+
+type PdfErrorBoundaryState = {
+  hasError: boolean;
+};
+
+class PdfErrorBoundary extends Component<
+  PdfErrorBoundaryProps,
+  PdfErrorBoundaryState
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(previousProps: PdfErrorBoundaryProps) {
+    if (previousProps.url !== this.props.url && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+
+    return (
+      <Alert severity="error" sx={{ width: "min(100%, 920px)" }}>
+        <Stack spacing={1.5} alignItems="flex-start">
+          <Typography>
+            We couldn't display this PDF on this device. The rest of the page
+            is still available.
+          </Typography>
+          <Button
+            component="a"
+            href={this.props.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outlined"
+          >
+            Open PDF in New Tab
+          </Button>
+        </Stack>
+      </Alert>
+    );
+  }
+}
+
+function PdfViewerContent({ title, url }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [pageCount, setPageCount] = useState(0);
+  const [pageNumber, setPageNumber] = useState(1);
+  const renderPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
 
   useEffect(() => {
     setPageCount(0);
+    setPageNumber(1);
   }, [url]);
 
   useEffect(() => {
@@ -40,9 +103,14 @@ export default function PdfViewer({ title, url }: PdfViewerProps) {
       setContainerWidth(Math.floor(container.clientWidth));
     updateWidth();
 
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(container);
-    return () => observer.disconnect();
+    if (typeof window.ResizeObserver === "function") {
+      const observer = new window.ResizeObserver(updateWidth);
+      observer.observe(container);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
   return (
@@ -83,23 +151,68 @@ export default function PdfViewer({ title, url }: PdfViewerProps) {
             We couldn't display this PDF. Try opening it in a new tab.
           </Alert>
         }
-        onLoadSuccess={({ numPages }) => setPageCount(numPages)}
+        onLoadSuccess={({ numPages }) => {
+          setPageCount(numPages);
+          setPageNumber(1);
+        }}
       >
-        {containerWidth > 0
-          ? Array.from({ length: pageCount }, (_value, index) => (
-              <Page
-                key={`${url}-${index + 1}`}
-                pageNumber={index + 1}
-                width={Math.max(
-                  containerWidth - (containerWidth < 600 ? 16 : 32),
-                  280,
-                )}
-                renderAnnotationLayer={false}
-                renderTextLayer={false}
-              />
-            ))
-          : null}
+        {pageCount > 1 ? (
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            justifyContent="center"
+            sx={{ width: "100%" }}
+          >
+            <Button
+              variant="outlined"
+              disabled={pageNumber <= 1}
+              onClick={() => setPageNumber((page) => Math.max(page - 1, 1))}
+            >
+              Previous
+            </Button>
+            <Typography aria-live="polite" color="text.secondary">
+              Page {pageNumber} of {pageCount}
+            </Typography>
+            <Button
+              variant="outlined"
+              disabled={pageNumber >= pageCount}
+              onClick={() =>
+                setPageNumber((page) => Math.min(page + 1, pageCount))
+              }
+            >
+              Next
+            </Button>
+          </Stack>
+        ) : null}
+        {containerWidth > 0 && pageCount > 0 ? (
+          <Page
+            key={`${url}-${pageNumber}`}
+            pageNumber={pageNumber}
+            width={Math.max(
+              containerWidth - (containerWidth < 600 ? 16 : 32),
+              280,
+            )}
+            devicePixelRatio={renderPixelRatio}
+            renderAnnotationLayer={false}
+            renderTextLayer={false}
+            loading={<LoadingMessage />}
+            error={
+              <Alert severity="error" sx={{ width: "100%", maxWidth: 520 }}>
+                We couldn't render this page of the PDF.
+              </Alert>
+            }
+          />
+        ) : null}
       </Document>
     </Box>
+  );
+}
+
+export default function PdfViewer(props: PdfViewerProps) {
+  return (
+    <PdfErrorBoundary url={props.url}>
+      <PdfViewerContent {...props} />
+    </PdfErrorBoundary>
   );
 }
