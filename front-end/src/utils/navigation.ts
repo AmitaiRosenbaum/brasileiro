@@ -10,6 +10,7 @@ export function navigateTo(pathname: string, options?: { replace?: boolean }) {
   }
 
   window.dispatchEvent(new Event(navigationEvent));
+  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 }
 
 export function handleInternalLinkClick(

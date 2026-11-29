@@ -599,9 +599,18 @@ def get_recently_opened_songs(request):
         RecentlyOpenedSong.objects
         .filter(user=request.user)
         .select_related('song')
-        .order_by('-opened_at')[:8]
+        .order_by('-opened_at')[:20]
     )
-    group_keys = [(entry.song.name, entry.song.artist_text) for entry in entries]
+    group_keys = []
+    seen_group_keys = set()
+    for entry in entries:
+        group_key = (entry.song.name, entry.song.artist_text)
+        if group_key in seen_group_keys:
+            continue
+        seen_group_keys.add(group_key)
+        group_keys.append(group_key)
+        if len(group_keys) == 8:
+            break
     return Response(
         {'data': serialize_song_groups_by_keys(group_keys)},
         status=status.HTTP_200_OK,
@@ -626,6 +635,11 @@ def record_recently_opened_song(request, pk):
         song=canonical_song,
         defaults={'opened_at': timezone.now()},
     )
+    RecentlyOpenedSong.objects.filter(
+        user=request.user,
+        song__name=selected_song.name,
+        song__artist_text=selected_song.artist_text,
+    ).exclude(song=canonical_song).delete()
     stale_entry_ids = list(
         RecentlyOpenedSong.objects
         .filter(user=request.user)

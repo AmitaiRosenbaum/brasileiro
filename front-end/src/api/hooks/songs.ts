@@ -159,7 +159,11 @@ export function useRecentlyOpenedSongs() {
     ([endpoint, params]) => axiosFetch<AllSongsType>(endpoint, params),
   );
 
-  return { data: data?.data ?? [], ...other };
+  const distinctSongs = Array.from(
+    new Map((data?.data ?? []).map((song) => [song.id, song])).values(),
+  );
+
+  return { data: distinctSongs, ...other };
 }
 
 export async function recordSongOpened(songId: number) {

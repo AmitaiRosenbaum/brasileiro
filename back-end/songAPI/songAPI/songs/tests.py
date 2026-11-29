@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import json
 
+from songAPI.authorization.models import RecentlyOpenedSong
 from songAPI.songs.models import Artist, Book, Song, SongMetadataOverride
 from songAPI.songs.views import serialize_book, serialize_song_group
 from songAPI.songs.management.commands.apply_reviewed_catalogue_corrections import (
@@ -148,6 +149,54 @@ class SongsAuthenticationTests(TestCase):
         self.client.force_authenticate(user=other_user)
         other_response = self.client.get('/songs/recent/')
         self.assertEqual(other_response.data['data'], [])
+
+    def test_recently_opened_songs_deduplicate_versions_and_keep_eight_groups(self):
+        self.client.force_authenticate(user=self.user)
+        artist = Artist.objects.create(name='Tom Jobim')
+        duplicate_versions = []
+        for version in [1, 2, 3]:
+            song = Song.objects.create(
+                name='Amor em Paz',
+                version=version,
+                artist_text='Tom Jobim',
+                file=f'amor-em-paz-{version}.pdf',
+            )
+            song.artist.add(artist)
+            duplicate_versions.append(song)
+            RecentlyOpenedSong.objects.create(user=self.user, song=song)
+
+        for index in range(7):
+            song = Song.objects.create(
+                name=f'Song {index}',
+                version=1,
+                artist_text='Tom Jobim',
+                file=f'song-{index}.pdf',
+            )
+            song.artist.add(artist)
+            RecentlyOpenedSong.objects.create(user=self.user, song=song)
+
+        response = self.client.get('/songs/recent/')
+
+        self.assertEqual(response.status_code, 200)
+        titles = [song['title'] for song in response.data['data']]
+        self.assertEqual(len(titles), 8)
+        self.assertEqual(titles.count('Amor em Paz'), 1)
+
+        self.client.post(
+            f'/songs/{duplicate_versions[-1].id}/opened',
+            {},
+            format='json',
+        )
+        remaining_duplicate_entries = RecentlyOpenedSong.objects.filter(
+            user=self.user,
+            song__name='Amor em Paz',
+            song__artist_text='Tom Jobim',
+        )
+        self.assertEqual(remaining_duplicate_entries.count(), 1)
+        self.assertEqual(
+            remaining_duplicate_entries.get().song_id,
+            duplicate_versions[0].id,
+        )
 
     def test_get_artist_songs_returns_only_that_artists_grouped_songs(self):
         self.client.force_authenticate(user=self.user)
