@@ -72,6 +72,22 @@ The non-secret production API address is committed in
 built JavaScript contains `https://api.musicbrasileiro.com/` and refuses to
 upload a broken same-origin build.
 
+### PDF viewer storage policy
+
+The PDF.js viewer reads private, pre-signed B2 objects with byte-range requests.
+The bucket must use the read-only CORS policy in `config/b2-cors.json`. Apply it
+with credentials supplied through the environment:
+
+```bash
+aws s3api put-bucket-cors \
+  --bucket brasileiro \
+  --cors-configuration file://config/b2-cors.json \
+  --endpoint-url https://s3.us-east-005.backblazeb2.com
+```
+
+The policy permits only `GET` and `HEAD` from the Brasileiro production and
+preview origins. It does not make the private bucket public or grant writes.
+
 ## Verify the release
 
 Check the Cloudflare Pages build in its dashboard, then open:

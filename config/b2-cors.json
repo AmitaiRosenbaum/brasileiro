@@ -1,0 +1,22 @@
+{
+  "CORSRules": [
+    {
+      "ID": "brasileiro-pdf-viewer",
+      "AllowedHeaders": ["Range"],
+      "AllowedMethods": ["GET", "HEAD"],
+      "AllowedOrigins": [
+        "https://musicbrasileiro.com",
+        "https://www.musicbrasileiro.com",
+        "https://preview.musicbrasileiro.xyz",
+        "https://*.brasileiro.pages.dev"
+      ],
+      "ExposeHeaders": [
+        "Accept-Ranges",
+        "Content-Length",
+        "Content-Range",
+        "ETag"
+      ],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+}

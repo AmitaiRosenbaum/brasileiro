@@ -29,9 +29,10 @@ import {
   useAllSongs,
   useArtists,
   useSong,
-  useSongUrls,
+  useSongUrl,
 } from "../api/hooks/songs";
 import AppBrand from "../components/AppBrand";
+import PdfViewer from "../components/PdfViewer";
 import ProfileMenu, { ProfileAvatarButton } from "../components/ProfileMenu";
 import {
   artistPath,
@@ -79,10 +80,9 @@ export default function SongDetailPage({
     song?.versions.find((version) => version.id === selectedVersionId) ??
     initialVersion;
   const selectedBook = selectedVersion?.book ?? null;
-  const { data: songUrls, isLoading: isPdfLoading } = useSongUrls(
-    song?.versions ?? [],
+  const { data: songUrl, isLoading: isPdfLoading } = useSongUrl(
+    selectedVersion ?? null,
   );
-  const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
@@ -148,14 +148,6 @@ export default function SongDetailPage({
       .join(" ");
     const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
     window.open(youtubeUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const handleOpenPdfInNewTab = () => {
-    if (!songUrl) {
-      return;
-    }
-
-    window.open(songUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleStartEditSong = () => {
@@ -607,7 +599,10 @@ export default function SongDetailPage({
                   </Button>
                   <Button
                     variant="contained"
-                    onClick={handleOpenPdfInNewTab}
+                    component="a"
+                    href={songUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     disabled={!songUrl}
                     sx={{
                       alignSelf: "flex-start",
@@ -628,52 +623,19 @@ export default function SongDetailPage({
                 ) : null}
               </Stack>
 
-              <Box
-                sx={{
-                  width: pdfFrameWidth,
-                  maxWidth: "100%",
-                  position: "relative",
-                  borderRadius: 3,
-                  overflow: "hidden",
-                  border: "1px solid rgba(87, 83, 78, 0.14)",
-                  bgcolor: "#ffffff",
-                  aspectRatio: "8.5 / 11.4",
-                  minHeight: { xs: "110vh", md: "auto" },
-                }}
-              >
-                {songUrl ? (
-                  song.versions.map((version) => {
-                    const versionUrl = songUrls[version.id];
-                    const isSelectedVersion =
-                      version.id === selectedVersion?.id;
-
-                    if (!versionUrl) {
-                      return null;
-                    }
-
-                    return (
-                      <Box
-                        key={version.id}
-                        component="iframe"
-                        src={versionUrl}
-                        title={`${song.title} version ${version.version} PDF`}
-                        aria-hidden={!isSelectedVersion}
-                        sx={{
-                          width: "100%",
-                          height: "100%",
-                          border: 0,
-                          display: "block",
-                          position: isSelectedVersion ? "relative" : "absolute",
-                          inset: 0,
-                          opacity: isSelectedVersion ? 1 : 0,
-                          pointerEvents: isSelectedVersion ? "auto" : "none",
-                          visibility: isSelectedVersion ? "visible" : "hidden",
-                          zIndex: isSelectedVersion ? 1 : 0,
-                        }}
-                      />
-                    );
-                  })
-                ) : (
+              {songUrl ? (
+                <PdfViewer title={song.title} url={songUrl} />
+              ) : (
+                <Box
+                  sx={{
+                    width: pdfFrameWidth,
+                    maxWidth: "100%",
+                    minHeight: 360,
+                    borderRadius: 3,
+                    border: "1px solid rgba(87, 83, 78, 0.14)",
+                    bgcolor: "#ffffff",
+                  }}
+                >
                   <Stack
                     spacing={2}
                     alignItems="center"
@@ -696,8 +658,8 @@ export default function SongDetailPage({
                       </Alert>
                     )}
                   </Stack>
-                )}
-              </Box>
+                </Box>
+              )}
             </Stack>
           )}
         </Stack>
