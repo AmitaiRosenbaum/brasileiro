@@ -625,11 +625,7 @@ export default function SongDetailPage({
               </Stack>
 
               {songUrl ? (
-                <PdfViewer
-                  preloadUrls={Object.values(songUrls)}
-                  title={song.title}
-                  url={songUrl}
-                />
+                <PdfViewer title={song.title} url={songUrl} />
               ) : (
                 <Box
                   sx={{
