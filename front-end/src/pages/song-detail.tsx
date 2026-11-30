@@ -29,7 +29,7 @@ import {
   useAllSongs,
   useArtists,
   useSong,
-  useSongUrl,
+  useSongUrls,
 } from "../api/hooks/songs";
 import AppBrand from "../components/AppBrand";
 import PdfViewer from "../components/PdfViewer";
@@ -80,9 +80,10 @@ export default function SongDetailPage({
     song?.versions.find((version) => version.id === selectedVersionId) ??
     initialVersion;
   const selectedBook = selectedVersion?.book ?? null;
-  const { data: songUrl, isLoading: isPdfLoading } = useSongUrl(
-    selectedVersion ?? null,
+  const { data: songUrls, isLoading: isPdfLoading } = useSongUrls(
+    song?.versions ?? [],
   );
+  const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
@@ -624,7 +625,11 @@ export default function SongDetailPage({
               </Stack>
 
               {songUrl ? (
-                <PdfViewer title={song.title} url={songUrl} />
+                <PdfViewer
+                  preloadUrls={Object.values(songUrls)}
+                  title={song.title}
+                  url={songUrl}
+                />
               ) : (
                 <Box
                   sx={{
