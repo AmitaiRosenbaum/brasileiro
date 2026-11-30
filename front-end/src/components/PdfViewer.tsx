@@ -29,6 +29,14 @@ function LoadingMessage() {
   );
 }
 
+function isIPad() {
+  return (
+    /iPad/i.test(window.navigator.userAgent) ||
+    (window.navigator.platform === "MacIntel" &&
+      window.navigator.maxTouchPoints > 1)
+  );
+}
+
 type PdfErrorBoundaryProps = {
   children: ReactNode;
   url: string;
@@ -86,7 +94,13 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
   const [containerWidth, setContainerWidth] = useState(0);
   const [pageCount, setPageCount] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
-  const renderPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const usePagedViewer = isIPad();
+  const renderPixelRatio = usePagedViewer
+    ? Math.min(window.devicePixelRatio || 1, 1.5)
+    : window.devicePixelRatio || 1;
+  const visiblePageNumbers = usePagedViewer
+    ? [pageNumber]
+    : Array.from({ length: pageCount }, (_value, index) => index + 1);
 
   useEffect(() => {
     setPageCount(0);
@@ -156,7 +170,7 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
           setPageNumber(1);
         }}
       >
-        {pageCount > 1 ? (
+        {usePagedViewer && pageCount > 1 ? (
           <Stack
             direction="row"
             spacing={1.5}
@@ -185,25 +199,30 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
             </Button>
           </Stack>
         ) : null}
-        {containerWidth > 0 && pageCount > 0 ? (
-          <Page
-            key={`${url}-${pageNumber}`}
-            pageNumber={pageNumber}
-            width={Math.max(
-              containerWidth - (containerWidth < 600 ? 16 : 32),
-              280,
-            )}
-            devicePixelRatio={renderPixelRatio}
-            renderAnnotationLayer={false}
-            renderTextLayer={false}
-            loading={<LoadingMessage />}
-            error={
-              <Alert severity="error" sx={{ width: "100%", maxWidth: 520 }}>
-                We couldn't render this page of the PDF.
-              </Alert>
-            }
-          />
-        ) : null}
+        {containerWidth > 0 && pageCount > 0
+          ? visiblePageNumbers.map((visiblePageNumber) => (
+              <Page
+                key={`${url}-${visiblePageNumber}`}
+                pageNumber={visiblePageNumber}
+                width={Math.max(
+                  containerWidth - (containerWidth < 600 ? 16 : 32),
+                  280,
+                )}
+                devicePixelRatio={renderPixelRatio}
+                renderAnnotationLayer={false}
+                renderTextLayer={false}
+                loading={<LoadingMessage />}
+                error={
+                  <Alert
+                    severity="error"
+                    sx={{ width: "100%", maxWidth: 520 }}
+                  >
+                    We couldn't render this page of the PDF.
+                  </Alert>
+                }
+              />
+            ))
+          : null}
       </Document>
     </Box>
   );
