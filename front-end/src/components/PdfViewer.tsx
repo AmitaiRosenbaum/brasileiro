@@ -90,22 +90,115 @@ class PdfErrorBoundary extends Component<
   }
 }
 
+type PreparedPdfDocumentProps = {
+  containerWidth: number;
+  isSelected: boolean;
+  pageNumber: number;
+  renderPixelRatio: number;
+  setPageNumber: (updater: (page: number) => number) => void;
+  url: string;
+  usePagedViewer: boolean;
+};
+
+function PreparedPdfDocument({
+  containerWidth,
+  isSelected,
+  pageNumber,
+  renderPixelRatio,
+  setPageNumber,
+  url,
+  usePagedViewer,
+}: PreparedPdfDocumentProps) {
+  const [pageCount, setPageCount] = useState(0);
+  const visiblePageNumbers = usePagedViewer
+    ? [pageNumber]
+    : Array.from({ length: pageCount }, (_value, index) => index + 1);
+
+  return (
+    <Document
+      className={isSelected ? undefined : "pdf-preload"}
+      file={url}
+      loading={isSelected ? <LoadingMessage /> : null}
+      error={
+        isSelected ? (
+          <Alert
+            severity="error"
+            sx={{ width: "100%", maxWidth: 520, my: 8 }}
+          >
+            We couldn't display this PDF. Try opening it in a new tab.
+          </Alert>
+        ) : null
+      }
+      onLoadSuccess={({ numPages }) => setPageCount(numPages)}
+    >
+      {isSelected && usePagedViewer && pageCount > 1 ? (
+        <Stack
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          justifyContent="center"
+          sx={{ width: "100%" }}
+        >
+          <Button
+            variant="outlined"
+            disabled={pageNumber <= 1}
+            onClick={() => setPageNumber((page) => Math.max(page - 1, 1))}
+          >
+            Previous
+          </Button>
+          <Typography aria-live="polite" color="text.secondary">
+            Page {pageNumber} of {pageCount}
+          </Typography>
+          <Button
+            variant="outlined"
+            disabled={pageNumber >= pageCount}
+            onClick={() =>
+              setPageNumber((page) => Math.min(page + 1, pageCount))
+            }
+          >
+            Next
+          </Button>
+        </Stack>
+      ) : null}
+      {isSelected && containerWidth > 0 && pageCount > 0
+        ? visiblePageNumbers.map((visiblePageNumber) => (
+            <Page
+              key={`${url}-${visiblePageNumber}`}
+              pageNumber={visiblePageNumber}
+              width={Math.max(
+                containerWidth - (containerWidth < 600 ? 16 : 32),
+                280,
+              )}
+              devicePixelRatio={renderPixelRatio}
+              renderAnnotationLayer={false}
+              renderTextLayer={false}
+              loading={null}
+              error={
+                <Alert
+                  severity="error"
+                  sx={{ width: "100%", maxWidth: 520 }}
+                >
+                  We couldn't render this page of the PDF.
+                </Alert>
+              }
+            />
+          ))
+        : null}
+    </Document>
+  );
+}
+
 function PdfViewerContent({ preloadUrls = [], title, url }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
   const [pageNumber, setPageNumber] = useState(1);
   const usePagedViewer = isIPad();
   const documentUrls = usePagedViewer
     ? [url]
     : Array.from(new Set([url, ...preloadUrls]));
-  const pageCount = pageCounts[url] ?? 0;
   const renderPixelRatio = usePagedViewer
     ? Math.min(window.devicePixelRatio || 1, 1.5)
     : window.devicePixelRatio || 1;
-  const visiblePageNumbers = usePagedViewer
-    ? [pageNumber]
-    : Array.from({ length: pageCount }, (_value, index) => index + 1);
 
   useEffect(() => {
     setPageNumber(1);
@@ -163,91 +256,18 @@ function PdfViewerContent({ preloadUrls = [], title, url }: PdfViewerProps) {
         },
       }}
     >
-      {documentUrls.map((documentUrl) => {
-        const isSelectedDocument = documentUrl === url;
-
-        return (
-          <Document
-            key={documentUrl}
-            className={isSelectedDocument ? undefined : "pdf-preload"}
-            file={documentUrl}
-            loading={isSelectedDocument ? <LoadingMessage /> : null}
-            error={
-              isSelectedDocument ? (
-                <Alert
-                  severity="error"
-                  sx={{ width: "100%", maxWidth: 520, my: 8 }}
-                >
-                  We couldn't display this PDF. Try opening it in a new tab.
-                </Alert>
-              ) : null
-            }
-            onLoadSuccess={({ numPages }) => {
-              setPageCounts((currentPageCounts) =>
-                currentPageCounts[documentUrl] === numPages
-                  ? currentPageCounts
-                  : { ...currentPageCounts, [documentUrl]: numPages },
-              );
-            }}
-          >
-            {isSelectedDocument && usePagedViewer && pageCount > 1 ? (
-              <Stack
-                direction="row"
-                spacing={1.5}
-                alignItems="center"
-                justifyContent="center"
-                sx={{ width: "100%" }}
-              >
-                <Button
-                  variant="outlined"
-                  disabled={pageNumber <= 1}
-                  onClick={() =>
-                    setPageNumber((page) => Math.max(page - 1, 1))
-                  }
-                >
-                  Previous
-                </Button>
-                <Typography aria-live="polite" color="text.secondary">
-                  Page {pageNumber} of {pageCount}
-                </Typography>
-                <Button
-                  variant="outlined"
-                  disabled={pageNumber >= pageCount}
-                  onClick={() =>
-                    setPageNumber((page) => Math.min(page + 1, pageCount))
-                  }
-                >
-                  Next
-                </Button>
-              </Stack>
-            ) : null}
-            {isSelectedDocument && containerWidth > 0 && pageCount > 0
-              ? visiblePageNumbers.map((visiblePageNumber) => (
-                  <Page
-                    key={`${documentUrl}-${visiblePageNumber}`}
-                    pageNumber={visiblePageNumber}
-                    width={Math.max(
-                      containerWidth - (containerWidth < 600 ? 16 : 32),
-                      280,
-                    )}
-                    devicePixelRatio={renderPixelRatio}
-                    renderAnnotationLayer={false}
-                    renderTextLayer={false}
-                    loading={<LoadingMessage />}
-                    error={
-                      <Alert
-                        severity="error"
-                        sx={{ width: "100%", maxWidth: 520 }}
-                      >
-                        We couldn't render this page of the PDF.
-                      </Alert>
-                    }
-                  />
-                ))
-              : null}
-          </Document>
-        );
-      })}
+      {documentUrls.map((documentUrl) => (
+        <PreparedPdfDocument
+          key={documentUrl}
+          containerWidth={containerWidth}
+          isSelected={documentUrl === url}
+          pageNumber={pageNumber}
+          renderPixelRatio={renderPixelRatio}
+          setPageNumber={setPageNumber}
+          url={documentUrl}
+          usePagedViewer={usePagedViewer}
+        />
+      ))}
     </Box>
   );
 }
