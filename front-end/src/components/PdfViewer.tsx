@@ -6,7 +6,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { Component, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
@@ -16,6 +16,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 type PdfViewerProps = {
+  onReady?: () => void;
   title: string;
   url: string;
 };
@@ -39,6 +40,7 @@ function isIPad() {
 
 type PdfErrorBoundaryProps = {
   children: ReactNode;
+  onError?: () => void;
   url: string;
 };
 
@@ -56,6 +58,10 @@ class PdfErrorBoundary extends Component<
     return { hasError: true };
   }
 
+  componentDidCatch() {
+    this.props.onError?.();
+  }
+
   componentDidUpdate(previousProps: PdfErrorBoundaryProps) {
     if (previousProps.url !== this.props.url && this.state.hasError) {
       this.setState({ hasError: false });
@@ -71,8 +77,8 @@ class PdfErrorBoundary extends Component<
       <Alert severity="error" sx={{ width: "min(100%, 920px)" }}>
         <Stack spacing={1.5} alignItems="flex-start">
           <Typography>
-            We couldn't display this PDF on this device. The rest of the page
-            is still available.
+            We couldn't display this PDF on this device. The rest of the page is
+            still available.
           </Typography>
           <Button
             component="a"
@@ -89,9 +95,12 @@ class PdfErrorBoundary extends Component<
   }
 }
 
-function PdfViewerContent({ title, url }: PdfViewerProps) {
+function PdfViewerContent({ onReady, title, url }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const renderedPagesRef = useRef(new Set<number>());
+  const readyRef = useRef(false);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [renderedPageCount, setRenderedPageCount] = useState(0);
   const [loadedDocument, setLoadedDocument] = useState({
     pageCount: 0,
     url: "",
@@ -105,10 +114,29 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
   const visiblePageNumbers = usePagedViewer
     ? [pageNumber]
     : Array.from({ length: pageCount }, (_value, index) => index + 1);
+  const requiredRenderedPageCount = usePagedViewer ? 1 : pageCount;
+
+  const markReady = useCallback(() => {
+    if (readyRef.current) {
+      return;
+    }
+
+    readyRef.current = true;
+    onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
+    renderedPagesRef.current.clear();
+    readyRef.current = false;
+    setRenderedPageCount(0);
     setPageNumber(1);
   }, [url]);
+
+  useEffect(() => {
+    if (pageCount > 0 && renderedPageCount >= requiredRenderedPageCount) {
+      markReady();
+    }
+  }, [markReady, pageCount, renderedPageCount, requiredRenderedPageCount]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -168,6 +196,7 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
             We couldn't display this PDF. Try opening it in a new tab.
           </Alert>
         }
+        onLoadError={markReady}
         onLoadSuccess={({ numPages }) =>
           setLoadedDocument({ pageCount: numPages, url })
         }
@@ -214,11 +243,13 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
                 renderAnnotationLayer={false}
                 renderTextLayer={false}
                 loading={null}
+                onRenderError={markReady}
+                onRenderSuccess={() => {
+                  renderedPagesRef.current.add(visiblePageNumber);
+                  setRenderedPageCount(renderedPagesRef.current.size);
+                }}
                 error={
-                  <Alert
-                    severity="error"
-                    sx={{ width: "100%", maxWidth: 520 }}
-                  >
+                  <Alert severity="error" sx={{ width: "100%", maxWidth: 520 }}>
                     We couldn't render this page of the PDF.
                   </Alert>
                 }
@@ -232,7 +263,7 @@ function PdfViewerContent({ title, url }: PdfViewerProps) {
 
 export default function PdfViewer(props: PdfViewerProps) {
   return (
-    <PdfErrorBoundary url={props.url}>
+    <PdfErrorBoundary url={props.url} onError={props.onReady}>
       <PdfViewerContent {...props} />
     </PdfErrorBoundary>
   );

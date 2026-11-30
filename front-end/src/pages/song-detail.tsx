@@ -19,7 +19,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AuthenticatedUser, Playlist } from "../api/auth";
 import { fetchCurrentUser } from "../api/auth";
 import { createPlaylist, updatePlaylist } from "../api/playlists";
@@ -34,6 +34,7 @@ import {
 import AppBrand from "../components/AppBrand";
 import PdfViewer from "../components/PdfViewer";
 import ProfileMenu, { ProfileAvatarButton } from "../components/ProfileMenu";
+import LoadingPage from "./loading";
 import {
   artistPath,
   bookPath,
@@ -80,10 +81,15 @@ export default function SongDetailPage({
     song?.versions.find((version) => version.id === selectedVersionId) ??
     initialVersion;
   const selectedBook = selectedVersion?.book ?? null;
-  const { data: songUrls, isLoading: isPdfLoading } = useSongUrls(
-    song?.versions ?? [],
-  );
+  const {
+    data: songUrls,
+    hasLoaded: haveSongUrlsLoaded,
+    isLoading: isPdfLoading,
+  } = useSongUrls(song?.versions ?? []);
   const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
+  const [readyVersionIds, setReadyVersionIds] = useState<Set<number>>(
+    () => new Set(),
+  );
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
@@ -124,10 +130,37 @@ export default function SongDetailPage({
       Array.from(new Set((allSongs ?? []).map((song) => song.title))).sort(),
     [allSongs],
   );
+  const haveVersionsPrepared = Boolean(
+    song &&
+      haveSongUrlsLoaded &&
+      song.versions.every(
+        (version) =>
+          !songUrls[version.id] || readyVersionIds.has(version.id),
+      ),
+  );
+  const isSongPagePreparing =
+    isSongsLoading ||
+    Boolean(song && (isPdfLoading || !haveVersionsPrepared));
+
+  const handleVersionReady = useCallback((versionId: number) => {
+    setReadyVersionIds((currentIds) => {
+      if (currentIds.has(versionId)) {
+        return currentIds;
+      }
+
+      const nextIds = new Set(currentIds);
+      nextIds.add(versionId);
+      return nextIds;
+    });
+  }, []);
 
   useEffect(() => {
     setSelectedVersionId(initialVersion?.id ?? null);
   }, [initialVersion?.id]);
+
+  useEffect(() => {
+    setReadyVersionIds(new Set());
+  }, [song?.id]);
 
   useEffect(() => {
     if (song?.id) {
@@ -314,7 +347,20 @@ export default function SongDetailPage({
           "linear-gradient(145deg, #f7f3ed 0%, #eef4ee 46%, #f8efe7 100%)",
       }}
     >
-      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
+      {isSongPagePreparing ? (
+        <Box sx={{ position: "fixed", inset: 0, zIndex: 2000 }}>
+          <LoadingPage />
+        </Box>
+      ) : null}
+      <Container
+        aria-hidden={isSongPagePreparing}
+        maxWidth="lg"
+        sx={{
+          py: { xs: 3, md: 5 },
+          opacity: isSongPagePreparing ? 0 : 1,
+          pointerEvents: isSongPagePreparing ? "none" : "auto",
+        }}
+      >
         <Stack spacing={3}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
@@ -625,7 +671,47 @@ export default function SongDetailPage({
               </Stack>
 
               {songUrl ? (
-                <PdfViewer title={song.title} url={songUrl} />
+                <Box
+                  sx={{
+                    position: "relative",
+                    width: pdfFrameWidth,
+                    maxWidth: "100%",
+                  }}
+                >
+                  {song.versions.map((version) => {
+                    const versionUrl = songUrls[version.id];
+                    const isSelectedVersion =
+                      version.id === selectedVersion?.id;
+
+                    if (!versionUrl) {
+                      return null;
+                    }
+
+                    return (
+                      <Box
+                        key={version.id}
+                        aria-hidden={!isSelectedVersion}
+                        sx={{
+                          width: "100%",
+                          position: isSelectedVersion
+                            ? "relative"
+                            : "absolute",
+                          inset: isSelectedVersion ? "auto" : 0,
+                          visibility: isSelectedVersion
+                            ? "visible"
+                            : "hidden",
+                          pointerEvents: isSelectedVersion ? "auto" : "none",
+                        }}
+                      >
+                        <PdfViewer
+                          title={`${song.title} version ${version.version}`}
+                          url={versionUrl}
+                          onReady={() => handleVersionReady(version.id)}
+                        />
+                      </Box>
+                    );
+                  })}
+                </Box>
               ) : (
                 <Box
                   sx={{

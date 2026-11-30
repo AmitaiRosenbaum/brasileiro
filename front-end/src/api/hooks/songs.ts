@@ -72,7 +72,7 @@ export function useSongUrls(songs: SongVersionType[]) {
     },
   );
 
-  return { data: data ?? {}, ...other };
+  return { data: data ?? {}, hasLoaded: data !== undefined, ...other };
 }
 
 export function useAllSongs(
