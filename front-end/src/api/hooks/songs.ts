@@ -97,7 +97,7 @@ export function useAllSongs(
   const { data, ...other } = useSWR(
     enabled ? [endpoints.allSongs, params ?? {}] : null,
     ([endpoint, params]) => axiosFetch<AllSongsType>(endpoint, params),
-    config,
+    { keepPreviousData: true, ...config },
   );
 
   return { data: data && data.data, pagination: data?.pagination, ...other };

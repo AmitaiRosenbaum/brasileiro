@@ -158,6 +158,7 @@ export default function AllSongsPage({
   const {
     data: songs,
     isLoading,
+    isValidating,
     pagination,
   } = useAllSongs({
     mode: sortMode,
@@ -369,14 +370,21 @@ export default function AllSongsPage({
                 />
               )}
 
-              {isLoading ? (
+              {isLoading && songs === undefined ? (
                 <Stack spacing={1.5}>
                   {[...Array(12)].map((_item, index) => (
                     <Skeleton key={index} height={56} />
                   ))}
                 </Stack>
               ) : (
-                <Stack spacing={4}>
+                <Stack
+                  spacing={4}
+                  aria-busy={isValidating}
+                  sx={{
+                    opacity: isValidating ? 0.6 : 1,
+                    transition: "opacity 150ms ease",
+                  }}
+                >
                   {!isTitleSearching ? (
                     <Box
                       sx={{
