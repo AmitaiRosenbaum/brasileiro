@@ -108,6 +108,11 @@ export function useSong(songId: number | null, songKey?: string | null) {
   const { data, ...other } = useSWR(
     params ? [endpoints.allSongs, params] : null,
     ([endpoint, params]) => axiosFetch<AllSongsType>(endpoint, params),
+    {
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+    },
   );
 
   return { data: data && data.data, ...other };
