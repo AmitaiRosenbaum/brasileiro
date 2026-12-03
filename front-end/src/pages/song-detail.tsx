@@ -19,7 +19,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { AuthenticatedUser, Playlist } from "../api/auth";
 import { fetchCurrentUser } from "../api/auth";
 import { createPlaylist, updatePlaylist } from "../api/playlists";
@@ -32,7 +32,6 @@ import {
   useSongUrls,
 } from "../api/hooks/songs";
 import AppBrand from "../components/AppBrand";
-import PdfViewer from "../components/PdfViewer";
 import ProfileMenu, { ProfileAvatarButton } from "../components/ProfileMenu";
 import {
   artistPath,
@@ -49,6 +48,16 @@ type SongDetailPageProps = {
 };
 
 const pdfFrameWidth = "min(100%, 920px)";
+const PdfViewer = lazy(() => import("../components/PdfViewer"));
+
+function PdfViewerFallback() {
+  return (
+    <Stack spacing={2} alignItems="center" sx={{ py: 10, minHeight: 360 }}>
+      <CircularProgress size={34} sx={{ color: "#14532d" }} />
+      <Typography color="text.secondary">Loading sheet music...</Typography>
+    </Stack>
+  );
+}
 
 export default function SongDetailPage({
   currentUser,
@@ -631,11 +640,13 @@ export default function SongDetailPage({
                     maxWidth: "100%",
                   }}
                 >
-                  <PdfViewer
-                    key={selectedVersion?.id}
-                    title={`${song.title} version ${selectedVersion?.version}`}
-                    url={songUrl}
-                  />
+                  <Suspense fallback={<PdfViewerFallback />}>
+                    <PdfViewer
+                      key={selectedVersion?.id}
+                      title={`${song.title} version ${selectedVersion?.version}`}
+                      url={songUrl}
+                    />
+                  </Suspense>
                 </Box>
               ) : (
                 <Box
