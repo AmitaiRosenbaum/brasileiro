@@ -39,6 +39,7 @@ import {
   handleInternalLinkClick,
   navigateTo,
 } from "../utils/navigation";
+import { isIPadDevice } from "../utils/device";
 
 type SongDetailPageProps = {
   currentUser: AuthenticatedUser | null;
@@ -93,6 +94,7 @@ export default function SongDetailPage({
     song?.versions ?? [],
   );
   const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
+  const usePdfJsViewer = isIPadDevice();
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
@@ -647,15 +649,69 @@ export default function SongDetailPage({
                     position: "relative",
                     width: pdfFrameWidth,
                     maxWidth: "100%",
+                    borderRadius: 3,
+                    overflow: "hidden",
+                    border: "1px solid rgba(87, 83, 78, 0.14)",
+                    bgcolor: "#ffffff",
+                    ...(!usePdfJsViewer
+                      ? {
+                          aspectRatio: "8.5 / 11.4",
+                          minHeight: { xs: "110vh", md: "auto" },
+                        }
+                      : {}),
                   }}
                 >
-                  <Suspense fallback={<PdfViewerFallback />}>
-                    <PdfViewer
-                      key={selectedVersion?.id}
-                      title={`${song.title} version ${selectedVersion?.version}`}
-                      url={songUrl}
-                    />
-                  </Suspense>
+                  {song.versions.map((version) => {
+                    const versionUrl = songUrls[version.id];
+                    const isSelectedVersion = version.id === selectedVersion?.id;
+
+                    if (!versionUrl) {
+                      return null;
+                    }
+
+                    const sharedSx = {
+                      width: "100%",
+                      position: isSelectedVersion ? "relative" : "absolute",
+                      inset: 0,
+                      visibility: isSelectedVersion ? "visible" : "hidden",
+                      pointerEvents: isSelectedVersion ? "auto" : "none",
+                      zIndex: isSelectedVersion ? 1 : 0,
+                    } as const;
+
+                    if (!usePdfJsViewer) {
+                      return (
+                        <Box
+                          key={version.id}
+                          component="iframe"
+                          src={versionUrl}
+                          title={`${song.title} version ${version.version} PDF`}
+                          aria-hidden={!isSelectedVersion}
+                          sx={{
+                            ...sharedSx,
+                            height: "100%",
+                            border: 0,
+                            display: "block",
+                            opacity: isSelectedVersion ? 1 : 0,
+                          }}
+                        />
+                      );
+                    }
+
+                    return (
+                      <Box
+                        key={version.id}
+                        aria-hidden={!isSelectedVersion}
+                        sx={sharedSx}
+                      >
+                        <Suspense fallback={<PdfViewerFallback />}>
+                          <PdfViewer
+                            title={`${song.title} version ${version.version}`}
+                            url={versionUrl}
+                          />
+                        </Suspense>
+                      </Box>
+                    );
+                  })}
                 </Box>
               ) : (
                 <Box

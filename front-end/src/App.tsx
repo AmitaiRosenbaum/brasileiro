@@ -7,6 +7,7 @@ import {
 } from "./api/auth";
 import Layout from "./Layout";
 import LoadingPage from "./pages/loading";
+import { isIPadDevice } from "./utils/device";
 import { navigateTo, navigationEvent } from "./utils/navigation";
 
 const pageLoaders = {
@@ -35,10 +36,12 @@ const SongDetailPage = lazy(pageLoaders.songDetail);
 
 function preloadPath(pathname: string) {
   if (pathname === "/songs/view") {
-    return Promise.all([
-      pageLoaders.songDetail(),
-      import("./components/PdfViewer"),
-    ]);
+    return isIPadDevice()
+      ? Promise.all([
+          pageLoaders.songDetail(),
+          import("./components/PdfViewer"),
+        ])
+      : pageLoaders.songDetail();
   }
   if (pathname === "/songs") return pageLoaders.allSongs();
   if (pathname === "/artists/view") return pageLoaders.artistDetail();
