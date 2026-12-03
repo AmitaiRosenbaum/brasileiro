@@ -386,6 +386,31 @@ class SongsAuthenticationTests(TestCase):
         self.assertEqual(response.data['pagination']['total'], 3)
         self.assertEqual(response.data['pagination']['total_pages'], 2)
 
+    def test_get_all_songs_only_serializes_the_requested_title_page(self):
+        self.client.force_authenticate(user=self.user)
+        artist = Artist.objects.create(name='Tom Jobim')
+        for index in range(20):
+            song = Song.objects.create(
+                name=f'Song {index:02d}',
+                version=1,
+                artist_text='Tom Jobim',
+                file=f'song-{index}.pdf',
+            )
+            song.artist.add(artist)
+
+        with patch(
+            'songAPI.songs.views.serialize_song_group',
+            wraps=serialize_song_group,
+        ) as serializer:
+            response = self.client.get(
+                '/songs/getAllSongs',
+                {'mode': 'title', 'page': 2, 'page_size': 5},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data['data']), 5)
+        self.assertEqual(serializer.call_count, 5)
+
     def test_get_all_songs_can_paginate_within_title_section(self):
         self.client.force_authenticate(user=self.user)
         artist = Artist.objects.create(name='tom jobim')

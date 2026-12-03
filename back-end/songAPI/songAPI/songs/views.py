@@ -218,6 +218,24 @@ def get_grouped_songs(query, include_book_cover=True):
     return grouped_songs
 
 
+def get_song_group_summaries():
+    return [
+        {
+            'id': 0,
+            'title': name,
+            'artists': artist_names_from_text(artist_text),
+            'versions': [],
+            '_group_key': (name, artist_text),
+        }
+        for name, artist_text in (
+            Song.objects
+            .values_list('name', 'artist_text')
+            .order_by('name', 'artist_text')
+            .distinct()
+        )
+    ]
+
+
 def serialize_song_groups_by_keys(group_keys, include_book_cover=False):
     if not group_keys:
         return []
@@ -754,6 +772,39 @@ def get_all_available_songs(request):
     if search and mode != 'artist':
         return get_search_results(search, page, page_size)
 
+    if mode == 'title' and should_paginate:
+        song_results = get_song_group_summaries()
+        if should_randomize:
+            random.shuffle(song_results)
+
+        sections = get_available_sections(song_results, mode)
+        song_results = filter_songs_by_section(song_results, mode, section)
+        paginator = Paginator(song_results, page_size)
+        try:
+            paged_songs = paginator.page(page)
+        except EmptyPage:
+            paged_songs = paginator.page(paginator.num_pages or 1)
+
+        selected_keys = [
+            song['_group_key']
+            for song in paged_songs.object_list
+        ]
+        return Response(
+            {
+                'data': serialize_song_groups_by_keys(selected_keys),
+                'pagination': {
+                    'page': paged_songs.number,
+                    'page_size': page_size,
+                    'total': paginator.count,
+                    'total_pages': paginator.num_pages,
+                    'has_next': paged_songs.has_next(),
+                    'has_previous': paged_songs.has_previous(),
+                    'sections': sections,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
     query = (
         Song.objects
         .select_related('book')
@@ -768,8 +819,6 @@ def get_all_available_songs(request):
     song_results = expand_songs_by_artist(grouped_songs) if mode == 'artist' else grouped_songs
     if search:
         song_results = filter_and_sort_songs_by_search(song_results, search)
-    elif should_randomize:
-        random.shuffle(song_results)
 
     sections = get_available_sections(song_results, mode)
     song_results = filter_songs_by_section(song_results, mode, section)
