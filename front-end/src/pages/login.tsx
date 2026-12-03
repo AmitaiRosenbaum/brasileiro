@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { loginUser, type AuthenticatedUser } from "../api/auth";
 
 type LoginPageProps = {
-  onLogin: (user: AuthenticatedUser) => void;
+  onLogin: (user: AuthenticatedUser) => void | Promise<void>;
 };
 
 function getErrorMessage(error: unknown) {
@@ -38,7 +38,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         password,
       });
 
-      onLogin(user);
+      await onLogin(user);
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
     } finally {

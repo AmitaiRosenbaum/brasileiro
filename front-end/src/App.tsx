@@ -153,7 +153,8 @@ function App() {
     }
   }, [authStatus, pathname]);
 
-  const handleLogin = (user: AuthenticatedUser) => {
+  const handleLogin = async (user: AuthenticatedUser) => {
+    await pageLoaders.main();
     setCurrentUser(user);
     setAuthStatus("authenticated");
     navigateTo("/", { replace: true });
