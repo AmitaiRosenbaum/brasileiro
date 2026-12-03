@@ -3,6 +3,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from songAPI.authorization.models import Playlist
+from songAPI.authorization.serializers import AuthenticatedUserSerializer
 from songAPI.songs.models import Artist, Book, Song
 
 
@@ -66,6 +67,20 @@ class SessionAuthenticationTests(TestCase):
             response.data['user']['catalogue_stats'],
             {'songs': 1, 'artists': 1, 'books': 1},
         )
+
+    def test_current_user_serialization_reuses_prefetched_playlist_songs(self):
+        song = Song.objects.create(name='Wave', version=1, file='wave.pdf')
+        for index in range(3):
+            playlist = Playlist.objects.create(
+                user=self.user,
+                name=f'Playlist {index}',
+            )
+            playlist.songs.add(song)
+
+        with self.assertNumQueries(6):
+            data = AuthenticatedUserSerializer(self.user).data
+
+        self.assertEqual(len(data['playlists']), 4)
 
     def test_logout_clears_authenticated_session(self):
         csrf_response = self.client.get('/auth/csrf/')

@@ -66,7 +66,7 @@ class PlaylistSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        song_ids = list(instance.songs.values_list('id', flat=True))
+        song_ids = [song.id for song in instance.songs.all()]
         ordered_song_ids = [
             song_id for song_id in instance.song_order if song_id in song_ids
         ]
