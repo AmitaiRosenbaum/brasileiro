@@ -113,8 +113,10 @@ function PdfViewerContent({ onReady, title, url }: PdfViewerProps) {
     : window.devicePixelRatio || 1;
   const visiblePageNumbers = usePagedViewer
     ? [pageNumber]
-    : Array.from({ length: pageCount }, (_value, index) => index + 1);
-  const requiredRenderedPageCount = usePagedViewer ? 1 : pageCount;
+    : Array.from(
+        { length: Math.min(renderedPageCount + 1, pageCount) },
+        (_value, index) => index + 1,
+      );
 
   const markReady = useCallback(() => {
     if (readyRef.current) {
@@ -132,11 +134,16 @@ function PdfViewerContent({ onReady, title, url }: PdfViewerProps) {
     setPageNumber(1);
   }, [url]);
 
-  useEffect(() => {
-    if (pageCount > 0 && renderedPageCount >= requiredRenderedPageCount) {
-      markReady();
-    }
-  }, [markReady, pageCount, renderedPageCount, requiredRenderedPageCount]);
+  const handlePageSettled = useCallback(
+    (renderedPageNumber: number) => {
+      renderedPagesRef.current.add(renderedPageNumber);
+      setRenderedPageCount(renderedPagesRef.current.size);
+      if (usePagedViewer || renderedPageNumber === 1) {
+        markReady();
+      }
+    },
+    [markReady, usePagedViewer],
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -243,11 +250,8 @@ function PdfViewerContent({ onReady, title, url }: PdfViewerProps) {
                 renderAnnotationLayer={false}
                 renderTextLayer={false}
                 loading={null}
-                onRenderError={markReady}
-                onRenderSuccess={() => {
-                  renderedPagesRef.current.add(visiblePageNumber);
-                  setRenderedPageCount(renderedPagesRef.current.size);
-                }}
+                onRenderError={() => handlePageSettled(visiblePageNumber)}
+                onRenderSuccess={() => handlePageSettled(visiblePageNumber)}
                 error={
                   <Alert severity="error" sx={{ width: "100%", maxWidth: 520 }}>
                     We couldn't render this page of the PDF.
