@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useState } from "react";
 import type { AxiosError } from "axios";
 import {
   fetchCurrentUser,
@@ -9,16 +9,47 @@ import Layout from "./Layout";
 import LoadingPage from "./pages/loading";
 import { navigateTo, navigationEvent } from "./utils/navigation";
 
-const AcknowledgmentsPage = lazy(() => import("./pages/acknowledgments"));
-const AllSongsPage = lazy(() => import("./pages/all-songs"));
-const ArtistDetailPage = lazy(() => import("./pages/artist-detail"));
-const BookDetailPage = lazy(() => import("./pages/book-detail"));
-const BooksPage = lazy(() => import("./pages/books"));
-const LoginPage = lazy(() => import("./pages/login"));
-const MainPage = lazy(() => import("./pages/main"));
-const PlaylistDetailPage = lazy(() => import("./pages/playlist-detail"));
-const SettingsPage = lazy(() => import("./pages/settings"));
-const SongDetailPage = lazy(() => import("./pages/song-detail"));
+const pageLoaders = {
+  acknowledgments: () => import("./pages/acknowledgments"),
+  allSongs: () => import("./pages/all-songs"),
+  artistDetail: () => import("./pages/artist-detail"),
+  bookDetail: () => import("./pages/book-detail"),
+  books: () => import("./pages/books"),
+  login: () => import("./pages/login"),
+  main: () => import("./pages/main"),
+  playlistDetail: () => import("./pages/playlist-detail"),
+  settings: () => import("./pages/settings"),
+  songDetail: () => import("./pages/song-detail"),
+};
+
+const AcknowledgmentsPage = lazy(pageLoaders.acknowledgments);
+const AllSongsPage = lazy(pageLoaders.allSongs);
+const ArtistDetailPage = lazy(pageLoaders.artistDetail);
+const BookDetailPage = lazy(pageLoaders.bookDetail);
+const BooksPage = lazy(pageLoaders.books);
+const LoginPage = lazy(pageLoaders.login);
+const MainPage = lazy(pageLoaders.main);
+const PlaylistDetailPage = lazy(pageLoaders.playlistDetail);
+const SettingsPage = lazy(pageLoaders.settings);
+const SongDetailPage = lazy(pageLoaders.songDetail);
+
+function preloadPath(pathname: string) {
+  if (pathname === "/songs/view") {
+    return Promise.all([
+      pageLoaders.songDetail(),
+      import("./components/PdfViewer"),
+    ]);
+  }
+  if (pathname === "/songs") return pageLoaders.allSongs();
+  if (pathname === "/artists/view") return pageLoaders.artistDetail();
+  if (pathname === "/books/view") return pageLoaders.bookDetail();
+  if (pathname === "/books") return pageLoaders.books();
+  if (pathname === "/acknowledgments") return pageLoaders.acknowledgments();
+  if (pathname === "/settings") return pageLoaders.settings();
+  if (pathname === "/playlists/view") return pageLoaders.playlistDetail();
+  if (pathname === "/login") return pageLoaders.login();
+  return pageLoaders.main();
+}
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -46,11 +77,14 @@ function App() {
   const { pathname, search } = locationState;
 
   useEffect(() => {
-    const syncLocation = () =>
-      setLocationState({
+    const syncLocation = () => {
+      const nextLocation = {
         pathname: window.location.pathname,
         search: window.location.search,
-      });
+      };
+      void preloadPath(nextLocation.pathname);
+      startTransition(() => setLocationState(nextLocation));
+    };
 
     window.addEventListener("popstate", syncLocation);
     window.addEventListener(navigationEvent, syncLocation);
@@ -65,8 +99,12 @@ function App() {
     let cancelled = false;
 
     async function bootstrapSession() {
+      const requestedPage = preloadPath(window.location.pathname);
+      const loginPage = pageLoaders.login();
+
       try {
         const user = await fetchCurrentUser();
+        await requestedPage;
 
         if (cancelled) {
           return;
@@ -75,6 +113,8 @@ function App() {
         setCurrentUser(user);
         setAuthStatus("authenticated");
       } catch (error) {
+        await loginPage;
+
         if (cancelled) {
           return;
         }

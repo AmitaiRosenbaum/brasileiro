@@ -2,7 +2,24 @@ import type { MouseEvent } from "react";
 
 export const navigationEvent = "brasileiro:navigate";
 
+function preloadPathData(pathname: string) {
+  const url = new URL(pathname, window.location.origin);
+  if (url.pathname !== "/songs/view") {
+    return;
+  }
+
+  const songId = Number(url.searchParams.get("id"));
+  if (!songId) {
+    return;
+  }
+
+  void import("../api/hooks/songs")
+    .then(({ preloadSong }) => preloadSong(songId))
+    .catch(() => undefined);
+}
+
 export function navigateTo(pathname: string, options?: { replace?: boolean }) {
+  preloadPathData(pathname);
   if (options?.replace) {
     window.history.replaceState({}, "", pathname);
   } else {

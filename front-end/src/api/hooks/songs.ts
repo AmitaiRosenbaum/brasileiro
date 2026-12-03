@@ -33,6 +33,32 @@ export type AllSongsParams = {
   section?: string;
 };
 
+async function fetchSongUrls(songIds: number[]) {
+  const response = await axiosFetch<SongURLsType>(endpoints.songUrl, {
+    ids: songIds.join(","),
+  });
+  return response?.urls ?? {};
+}
+
+export async function preloadSong(songId: number) {
+  const songParams = { id: songId };
+  const songKey = [endpoints.allSongs, songParams] as const;
+  const songRequest = axiosFetch<AllSongsType>(endpoints.allSongs, songParams);
+  await mutate(songKey, songRequest, { revalidate: false });
+
+  const songResponse = await songRequest;
+  const songIds = songResponse?.data[0]?.versions.map((version) => version.id);
+  if (!songIds?.length) {
+    return;
+  }
+
+  await mutate(
+    [endpoints.songUrl, songIds],
+    fetchSongUrls(songIds),
+    { revalidate: false },
+  );
+}
+
 export function useSongUrl(song: SongType | SongVersionType | null) {
   const params = { id: song?.id };
   const { data, ...other } = useSWR(
@@ -52,12 +78,7 @@ export function useSongUrls(songs: SongVersionType[]) {
   const songIds = songs.map((song) => song.id);
   const { data, ...other } = useSWR(
     songIds.length ? [endpoints.songUrl, songIds] : null,
-    async ([endpoint, songIds]) => {
-      const response = await axiosFetch<SongURLsType>(endpoint, {
-        ids: songIds.join(","),
-      });
-      return response?.urls ?? {};
-    },
+    ([_endpoint, songIds]) => fetchSongUrls(songIds),
     {
       revalidateOnFocus: false,
       revalidateIfStale: false,
