@@ -53,6 +53,10 @@ export type SongURLType = {
   url: string;
 };
 
+export type SongURLsType = {
+  urls: Record<number, string>;
+};
+
 export type ArtistType = {
   id: number;
   name: string;

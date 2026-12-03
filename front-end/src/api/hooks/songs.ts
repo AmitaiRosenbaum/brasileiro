@@ -9,6 +9,7 @@ import type {
   BookSongsType,
   BookType,
   SongURLType,
+  SongURLsType,
 } from "../../types/songs";
 import useDebouncedValue from "../../hooks/useDebouncedValue";
 
@@ -52,18 +53,10 @@ export function useSongUrls(songs: SongVersionType[]) {
   const { data, ...other } = useSWR(
     songIds.length ? [endpoints.songUrl, songIds] : null,
     async ([endpoint, songIds]) => {
-      const urls = await Promise.all(
-        songIds.map(async (songId) => {
-          const response = await axiosFetch<SongURLType>(endpoint, {
-            id: songId,
-          });
-          return [songId, response?.url] as const;
-        }),
-      );
-
-      return Object.fromEntries(
-        urls.filter((entry): entry is [number, string] => Boolean(entry[1])),
-      );
+      const response = await axiosFetch<SongURLsType>(endpoint, {
+        ids: songIds.join(","),
+      });
+      return response?.urls ?? {};
     },
     {
       revalidateOnFocus: false,

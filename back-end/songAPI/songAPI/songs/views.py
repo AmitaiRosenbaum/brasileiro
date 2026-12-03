@@ -39,16 +39,6 @@ def get_song_storage_key(song):
     return song.file.name
 
 
-def build_b2_resource():
-    return boto3.resource(
-        service_name='s3',
-        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
-        aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-        config=Config(signature_version='s3v4')
-    )
-
-
 def build_b2_client():
     return boto3.client(
         service_name='s3',
@@ -661,7 +651,43 @@ Get pre-signed AWS S3 URL to access sheet music
 @api_view(['GET'])
 def get_song_url(request):
     song_id = request.query_params.get('id')
+    song_ids = request.query_params.get('ids')
     file_name = request.query_params.get('key')
+    if song_ids:
+        try:
+            requested_ids = list(dict.fromkeys(
+                int(value)
+                for value in song_ids.split(',')
+                if value.strip()
+            ))
+        except ValueError:
+            return Response(
+                {'message': 'ids must be comma-separated integers'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not requested_ids or len(requested_ids) > 20:
+            return Response(
+                {'message': 'between 1 and 20 ids are required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        songs_by_id = Song.objects.in_bulk(requested_ids)
+        if len(songs_by_id) != len(requested_ids):
+            return Response({'message': 'song not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        client = build_b2_client()
+        urls = {
+            song_id: client.generate_presigned_url(
+                ClientMethod='get_object',
+                Params={
+                    'Bucket': settings.AWS_STORAGE_BUCKET_NAME,
+                    'Key': get_song_storage_key(songs_by_id[song_id]),
+                },
+            )
+            for song_id in requested_ids
+        }
+        return Response({'urls': urls})
+
     if song_id:
         try:
             song = Song.objects.get(pk=song_id)
@@ -671,12 +697,8 @@ def get_song_url(request):
     elif not file_name:
         return Response({'message': 'id or key is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-    b2 = build_b2_resource()
-
-    if b2.meta is None:
-        return Response({'message': 'unable to connect to B2 bucket'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    url = b2.meta.client.generate_presigned_url(
+    client = build_b2_client()
+    url = client.generate_presigned_url(
         ClientMethod='get_object',
         Params={
             'Bucket': settings.AWS_STORAGE_BUCKET_NAME,

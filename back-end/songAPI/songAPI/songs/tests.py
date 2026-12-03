@@ -60,6 +60,41 @@ class SongsAuthenticationTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    @patch('songAPI.songs.views.build_b2_client')
+    def test_song_urls_are_generated_in_one_request(self, mock_build_client):
+        self.client.force_authenticate(user=self.user)
+        songs = [
+            Song.objects.create(
+                name='Wave',
+                version=version,
+                artist_text='Tom Jobim',
+                file=f'wave-{version}.pdf',
+                storage_key=f'scores/wave-{version}.pdf',
+            )
+            for version in [1, 2]
+        ]
+        client = mock_build_client.return_value
+        client.generate_presigned_url.side_effect = [
+            'https://files.example/wave-1',
+            'https://files.example/wave-2',
+        ]
+
+        response = self.client.get(
+            '/songs/getSongUrl',
+            {'ids': ','.join(str(song.id) for song in songs)},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data['urls'],
+            {
+                songs[0].id: 'https://files.example/wave-1',
+                songs[1].id: 'https://files.example/wave-2',
+            },
+        )
+        mock_build_client.assert_called_once_with()
+        self.assertEqual(client.generate_presigned_url.call_count, 2)
+
     def test_authenticated_user_can_list_songs(self):
         self.client.force_authenticate(user=self.user)
 
