@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { AxiosError } from "axios";
 import {
   fetchCurrentUser,
@@ -6,18 +6,19 @@ import {
   type AuthenticatedUser,
 } from "./api/auth";
 import Layout from "./Layout";
-import AcknowledgmentsPage from "./pages/acknowledgments";
-import AllSongsPage from "./pages/all-songs";
-import ArtistDetailPage from "./pages/artist-detail";
-import BookDetailPage from "./pages/book-detail";
-import BooksPage from "./pages/books";
 import LoadingPage from "./pages/loading";
-import LoginPage from "./pages/login";
-import MainPage from "./pages/main";
-import PlaylistDetailPage from "./pages/playlist-detail";
-import SettingsPage from "./pages/settings";
-import SongDetailPage from "./pages/song-detail";
 import { navigateTo, navigationEvent } from "./utils/navigation";
+
+const AcknowledgmentsPage = lazy(() => import("./pages/acknowledgments"));
+const AllSongsPage = lazy(() => import("./pages/all-songs"));
+const ArtistDetailPage = lazy(() => import("./pages/artist-detail"));
+const BookDetailPage = lazy(() => import("./pages/book-detail"));
+const BooksPage = lazy(() => import("./pages/books"));
+const LoginPage = lazy(() => import("./pages/login"));
+const MainPage = lazy(() => import("./pages/main"));
+const PlaylistDetailPage = lazy(() => import("./pages/playlist-detail"));
+const SettingsPage = lazy(() => import("./pages/settings"));
+const SongDetailPage = lazy(() => import("./pages/song-detail"));
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -142,7 +143,9 @@ function App() {
 
   if (authStatus === "unauthenticated") {
     return pathname === "/login" ? (
-      <LoginPage onLogin={handleLogin} />
+      <Suspense fallback={<LoadingPage />}>
+        <LoginPage onLogin={handleLogin} />
+      </Suspense>
     ) : (
       <LoadingPage />
     );
@@ -195,7 +198,11 @@ function App() {
       />
     );
 
-  return <Layout>{page}</Layout>;
+  return (
+    <Layout>
+      <Suspense fallback={<LoadingPage />}>{page}</Suspense>
+    </Layout>
+  );
 }
 
 export default App;
