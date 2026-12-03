@@ -772,8 +772,10 @@ def get_all_available_songs(request):
     if search and mode != 'artist':
         return get_search_results(search, page, page_size)
 
-    if mode == 'title' and should_paginate:
+    if should_paginate and not search:
         song_results = get_song_group_summaries()
+        if mode == 'artist':
+            song_results = expand_songs_by_artist(song_results)
         if should_randomize:
             random.shuffle(song_results)
 
@@ -789,9 +791,18 @@ def get_all_available_songs(request):
             song['_group_key']
             for song in paged_songs.object_list
         ]
+        serialized_songs = serialize_song_groups_by_keys(selected_keys)
+        if mode == 'artist':
+            serialized_songs = [
+                {**song, 'artists': summary['artists']}
+                for song, summary in zip(
+                    serialized_songs,
+                    paged_songs.object_list,
+                )
+            ]
         return Response(
             {
-                'data': serialize_song_groups_by_keys(selected_keys),
+                'data': serialized_songs,
                 'pagination': {
                     'page': paged_songs.number,
                     'page_size': page_size,
