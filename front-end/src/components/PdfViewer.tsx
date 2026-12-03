@@ -2,7 +2,7 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
+  Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
@@ -23,10 +23,10 @@ type PdfViewerProps = {
 
 function LoadingMessage() {
   return (
-    <Stack spacing={2} alignItems="center" sx={{ py: 10 }}>
-      <CircularProgress size={34} sx={{ color: "#14532d" }} />
-      <Typography color="text.secondary">Loading sheet music...</Typography>
-    </Stack>
+    <Skeleton
+      variant="rectangular"
+      sx={{ width: "100%", minHeight: 540 }}
+    />
   );
 }
 

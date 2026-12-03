@@ -3,7 +3,6 @@ import {
   Autocomplete,
   Box,
   Button,
-  CircularProgress,
   Container,
   Dialog,
   DialogActions,
@@ -12,6 +11,7 @@ import {
   FormControlLabel,
   IconButton,
   Link,
+  Skeleton,
   Stack,
   Switch,
   TextField,
@@ -52,10 +52,10 @@ const PdfViewer = lazy(() => import("../components/PdfViewer"));
 
 function PdfViewerFallback() {
   return (
-    <Stack spacing={2} alignItems="center" sx={{ py: 10, minHeight: 360 }}>
-      <CircularProgress size={34} sx={{ color: "#14532d" }} />
-      <Typography color="text.secondary">Loading sheet music...</Typography>
-    </Stack>
+    <Skeleton
+      variant="rectangular"
+      sx={{ width: "100%", minHeight: 540, borderRadius: 3 }}
+    />
   );
 }
 
@@ -363,11 +363,20 @@ export default function SongDetailPage({
           </Stack>
 
           {isSongsLoading ? (
-            <Stack spacing={2} alignItems="center" sx={{ py: 8 }}>
-              <CircularProgress size={34} sx={{ color: "#14532d" }} />
-              <Typography color="text.secondary">
-                Loading song details...
-              </Typography>
+            <Stack spacing={2.5} alignItems="center">
+              <Stack spacing={1} sx={{ width: pdfFrameWidth }}>
+                <Skeleton height={72} width="68%" />
+                <Skeleton height={30} width="34%" />
+              </Stack>
+              <Skeleton
+                variant="rectangular"
+                sx={{
+                  width: pdfFrameWidth,
+                  maxWidth: "100%",
+                  minHeight: 540,
+                  borderRadius: 3,
+                }}
+              />
             </Stack>
           ) : (!songId && !legacySongKey) || song == null ? (
             <Stack spacing={2}>
@@ -666,12 +675,10 @@ export default function SongDetailPage({
                     sx={{ py: 10 }}
                   >
                     {isPdfLoading ? (
-                      <>
-                        <CircularProgress size={34} sx={{ color: "#14532d" }} />
-                        <Typography color="text.secondary">
-                          Loading sheet music...
-                        </Typography>
-                      </>
+                      <Skeleton
+                        variant="rectangular"
+                        sx={{ width: "100%", minHeight: 360 }}
+                      />
                     ) : (
                       <Alert
                         severity="error"
