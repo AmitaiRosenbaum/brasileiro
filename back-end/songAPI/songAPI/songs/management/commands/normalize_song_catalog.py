@@ -16,6 +16,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from songAPI.songs.models import Artist, Song, SongMetadataOverride
+from songAPI.songs.artist_names import ARTIST_ALIASES
 
 
 # Artist credits in the catalogue are comma-delimited.  Splitting on the word
@@ -29,6 +30,7 @@ DEFAULT_REQUEST_TIMEOUT = 600
 DEFAULT_REQUEST_RETRIES = 3
 DEFAULT_CHECKPOINT_PATH = Path.cwd() / ".normalize_song_catalog_llm_cache.json"
 DEFAULT_ARTIST_ALIASES = {
+    **ARTIST_ALIASES,
     "Antonio Almeida": "Antônio Almeida",
     "Antonio Carlos Jobim": "Antônio Carlos Jobim",
     "Antonio Cicero": "Antônio Cícero",

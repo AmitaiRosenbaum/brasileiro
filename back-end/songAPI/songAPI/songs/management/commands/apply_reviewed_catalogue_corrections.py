@@ -12,6 +12,9 @@ from songAPI.songs.metadata_overrides import (
 )
 from songAPI.songs.models import Artist, Song, SongMetadataOverride
 from songAPI.songs.models import normalize_search_text
+from songAPI.songs.artist_names import (
+    canonicalize_artist_text as canonicalize_known_artist_text,
+)
 from songAPI.songs.views import (
     build_b2_client,
     build_manifest_key,
@@ -203,11 +206,7 @@ EXPLICIT_CORRECTIONS = {
 
 
 def normalize_artist_text(value):
-    return ', '.join(
-        ARTIST_ALIASES.get(name.strip(), name.strip())
-        for name in value.split(',')
-        if name.strip()
-    )
+    return canonicalize_known_artist_text(value)
 
 
 def song_identity(title, artist_text):

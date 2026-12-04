@@ -17,6 +17,7 @@ from songAPI.songs.metadata_overrides import (
     read_overrides,
 )
 from songAPI.songs.models import Artist, Book, Song, SongMetadataOverride
+from songAPI.songs.artist_names import canonicalize_artist_text
 
 
 def artist_names_from_text(artist_text, split_conjunctions=True):
@@ -249,7 +250,7 @@ class Command(BaseCommand):
                 version = existing_song.version
             else:
                 title = row["title"].strip()
-                artist_text = row["artist"].strip()
+                artist_text = canonicalize_artist_text(row["artist"])
                 version = int(row["version"])
 
             identity = (title, artist_text)
@@ -282,7 +283,7 @@ class Command(BaseCommand):
         force_catalog_metadata=False,
     ):
         title = row["title"].strip()
-        artist_text = row["artist"].strip()
+        artist_text = canonicalize_artist_text(row["artist"])
         version = int(row["version"])
         final_file = row["final_file"].strip()
         storage_key = build_storage_key(prefix, final_file)

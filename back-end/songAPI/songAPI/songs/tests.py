@@ -11,6 +11,7 @@ import json
 
 from songAPI.authorization.models import RecentlyOpenedSong
 from songAPI.songs.models import Artist, Book, Song, SongMetadataOverride
+from songAPI.songs.artist_names import canonicalize_artist_text
 from songAPI.songs.views import serialize_book, serialize_song_group
 from songAPI.songs.management.commands.apply_reviewed_catalogue_corrections import (
     song_identity,
@@ -47,6 +48,18 @@ class SongsAuthenticationTests(TestCase):
                 'Amor em Paz',
                 'Vinícius de Moraes, Antônio Carlos Jobim',
             ),
+        )
+
+    def test_artist_aliases_are_canonicalized_and_sorted(self):
+        self.assertEqual(
+            canonicalize_artist_text('Newton Mendonça, Tom Jobim'),
+            'Antônio Carlos Jobim, Newton Mendonça',
+        )
+        self.assertEqual(
+            canonicalize_artist_text(
+                'Vinicius de Moraes, Antonio Carlos Jobim, Tom Jobim'
+            ),
+            'Antônio Carlos Jobim, Vinícius de Moraes',
         )
 
     def test_artist_parser_preserves_compound_name_containing_e(self):
@@ -857,7 +870,85 @@ class SongsAuthenticationTests(TestCase):
             if call.kwargs['Key'] == 'brasileiro-songs/manifest.csv'
         )
         written_manifest = manifest_put['Body'].decode('utf-8')
-        self.assertIn('triste-triste__tom-jobim__v01.pdf,Triste,Tom Jobim,2', written_manifest)
+        self.assertIn(
+            'triste-triste__tom-jobim__v01.pdf,Triste,Antônio Carlos Jobim,2',
+            written_manifest,
+        )
+        self.assertIn(
+            'triste__tom-jobim__v01.pdf,Triste,Antônio Carlos Jobim,1',
+            written_manifest,
+        )
+
+    def test_update_song_metadata_canonicalizes_alias_and_merges_versions(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=['is_staff'])
+        self.client.force_authenticate(user=self.user)
+        canonical_artists = [
+            Artist.objects.create(name='Antônio Carlos Jobim'),
+            Artist.objects.create(name='Newton Mendonça'),
+        ]
+        tom = Artist.objects.create(name='Tom Jobim')
+        canonical_song = Song.objects.create(
+            name='Samba de Uma Nota Só',
+            version=1,
+            artist_text='Antônio Carlos Jobim, Newton Mendonça',
+            file='samba-uma-nota-so-1.pdf',
+            storage_key='samba-uma-nota-so-1.pdf',
+        )
+        alias_song = Song.objects.create(
+            name='Samba de Uma Nota Só',
+            version=1,
+            artist_text='Newton Mendonça, Tom Jobim',
+            file='samba-uma-nota-so-2.pdf',
+            storage_key='samba-uma-nota-so-2.pdf',
+        )
+        canonical_song.artist.set(canonical_artists)
+        alias_song.artist.set([canonical_artists[1], tom])
+        manifest = (
+            'index,source_file,final_file,title,artist,version\n'
+            '0,a.pdf,samba-uma-nota-so-1.pdf,Samba de Uma Nota Só,'
+            '"Antônio Carlos Jobim, Newton Mendonça",1\n'
+            '1,b.pdf,samba-uma-nota-so-2.pdf,Samba de Uma Nota Só,'
+            '"Newton Mendonça, Tom Jobim",1\n'
+        )
+        mock_client = MagicMock()
+        mock_client.get_object.side_effect = [
+            {'Body': BytesIO(manifest.encode('utf-8'))},
+            {'Body': BytesIO(b'{"version": 1, "overrides": []}')},
+        ]
+
+        with patch('songAPI.songs.views.boto3.client', return_value=mock_client):
+            response = self.client.patch(
+                f'/songs/{alias_song.id}/metadata',
+                {
+                    'title': 'Samba de Uma Nota Só',
+                    'artist': 'Newton Mendonça, Tom Jobim',
+                },
+                format='json',
+            )
+
+        self.assertEqual(response.status_code, 200)
+        merged_songs = list(
+            Song.objects
+            .filter(
+                name='Samba de Uma Nota Só',
+                artist_text='Antônio Carlos Jobim, Newton Mendonça',
+            )
+            .order_by('version')
+        )
+        self.assertEqual(
+            [(song.id, song.version) for song in merged_songs],
+            [(canonical_song.id, 1), (alias_song.id, 2)],
+        )
+        self.assertFalse(Artist.objects.filter(name='Tom Jobim').exists())
+        manifest_put = next(
+            call.kwargs
+            for call in mock_client.put_object.call_args_list
+            if call.kwargs['Key'] == 'brasileiro-songs/manifest.csv'
+        )
+        written_manifest = manifest_put['Body'].decode('utf-8')
+        self.assertEqual(written_manifest.count('Antônio Carlos Jobim, Newton Mendonça'), 2)
+        self.assertNotIn('Tom Jobim', written_manifest)
 
     def test_update_song_metadata_preserves_artist_name_containing_e(self):
         self.user.is_staff = True
@@ -1058,9 +1149,12 @@ class SongsAuthenticationTests(TestCase):
 
         song.refresh_from_db()
         self.assertEqual(song.name, 'Wave')
-        self.assertEqual(song.artist_text, 'Tom Jobim')
+        self.assertEqual(song.artist_text, 'Antônio Carlos Jobim')
         self.assertEqual(song.version, 1)
-        self.assertEqual(list(song.artist.values_list('name', flat=True)), ['Tom Jobim'])
+        self.assertEqual(
+            list(song.artist.values_list('name', flat=True)),
+            ['Antônio Carlos Jobim'],
+        )
 
     def test_import_b2_manifest_repairs_version_conflicts_against_existing_catalog_metadata(self):
         artist = Artist.objects.create(name='Composer One')

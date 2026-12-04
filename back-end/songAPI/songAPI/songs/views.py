@@ -22,6 +22,7 @@ from songAPI.songs.metadata_overrides import (
     write_overrides,
 )
 from songAPI.songs.cover_images import get_book_cover_url
+from songAPI.songs.artist_names import canonicalize_artist_text
 from songAPI.songs.serializers import BookSerializer, SongSerializer, ArtistSerializer
 from rest_framework import generics, status
 from rest_framework.decorators import api_view
@@ -116,23 +117,24 @@ def reassign_song_group_versions(source_song_ids, title, artist_text, artists):
         .filter(pk__in=source_song_ids)
         .order_by('version', 'id')
     )
-    existing_target_songs = list(
-        Song.objects
-        .select_for_update()
-        .filter(name=title, artist_text=artist_text)
-        .exclude(pk__in=source_song_ids)
-        .order_by('version', 'id')
-    )
+    existing_target_songs = [
+        song
+        for song in (
+            Song.objects
+            .select_for_update()
+            .filter(name=title)
+            .exclude(pk__in=source_song_ids)
+            .order_by('version', 'id')
+        )
+        if canonicalize_artist_text(song.artist_text) == artist_text
+    ]
     ordered_songs = [*existing_target_songs, *source_songs]
-    source_song_id_set = set(source_song_ids)
 
     for song in ordered_songs:
-        changed_fields = ['version']
+        changed_fields = ['version', 'name', 'artist_text']
         song.version = 1_000_000 + song.pk
-        if song.pk in source_song_id_set:
-            song.name = title
-            song.artist_text = artist_text
-            changed_fields.extend(['name', 'artist_text'])
+        song.name = title
+        song.artist_text = artist_text
         song.save(update_fields=changed_fields)
 
     version_by_song_id = {}
@@ -140,8 +142,7 @@ def reassign_song_group_versions(source_song_ids, title, artist_text, artists):
         song.version = version
         song.save(update_fields=['version'])
         version_by_song_id[song.pk] = version
-        if song.pk in source_song_id_set:
-            song.artist.set(artists)
+        song.artist.set(artists)
 
     return version_by_song_id
 
@@ -890,6 +891,7 @@ def update_song_metadata(request, pk):
         if artist_text is None
         else str(artist_text).strip()
     )
+    artist_text = canonicalize_artist_text(artist_text)
     if not title or not artist_text:
         return Response(
             {'message': 'title and artist cannot be blank'},
@@ -901,7 +903,20 @@ def update_song_metadata(request, pk):
         artist_text=selected_song.artist_text,
     ).order_by('version', 'id')
     group_songs = list(group_query)
-    final_files = {manifest_final_file_for_song(song) for song in group_songs}
+    source_song_ids = [song.pk for song in group_songs]
+    existing_target_songs = [
+        song
+        for song in (
+            Song.objects
+            .select_related('book')
+            .filter(name=title)
+            .exclude(pk__in=source_song_ids)
+            .order_by('version', 'id')
+        )
+        if canonicalize_artist_text(song.artist_text) == artist_text
+    ]
+    affected_songs = [*existing_target_songs, *group_songs]
+    final_files = {manifest_final_file_for_song(song) for song in affected_songs}
     manifest_key = build_manifest_key()
     overrides_key = build_overrides_key(settings.B2_SONGS_PREFIX)
     client = build_b2_client()
@@ -957,12 +972,12 @@ def update_song_metadata(request, pk):
                 artists.append(artist)
 
             version_by_song_id = reassign_song_group_versions(
-                [song.pk for song in group_songs],
+                source_song_ids,
                 title,
                 artist_text,
                 artists,
             )
-            for song in group_songs:
+            for song in affected_songs:
                 manifest_version_by_final_file[manifest_final_file_for_song(song)] = (
                     version_by_song_id[song.pk]
                 )
@@ -987,7 +1002,7 @@ def update_song_metadata(request, pk):
 
             updated_overrides = upsert_song_overrides(
                 existing_overrides,
-                group_songs,
+                affected_songs,
                 title,
                 artist_text,
                 version_by_song_id,
