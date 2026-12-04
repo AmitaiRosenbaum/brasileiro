@@ -9,6 +9,7 @@ import {
   ListItemButton,
   ListItemText,
   Paper,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -587,11 +588,11 @@ export default function PlaylistDetailPage({
                   )}
                 </Stack>
                 {isLoading ? (
-                  <Box sx={{ p: 3 }}>
-                    <Typography color="text.secondary">
-                      Loading playlist songs...
-                    </Typography>
-                  </Box>
+                  <Stack spacing={1} sx={{ p: 2 }}>
+                    {[...Array(4)].map((_item, index) => (
+                      <Skeleton key={index} height={56} />
+                    ))}
+                  </Stack>
                 ) : playlistSongs.length ? (
                   <List disablePadding>
                     {playlistSongs.map((song, index) => (

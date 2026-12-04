@@ -45,7 +45,7 @@ export default function BooksPage({ currentUser, onLogout }: BooksPageProps) {
               <AppBrand />
               <Typography variant="h2">Books</Typography>
               <Typography color="text.secondary">
-                {books.length ? `${books.length} books` : "Loading books"}
+                {books.length ? `${books.length} books` : "Browse the collection"}
               </Typography>
             </Stack>
             <Stack direction="row" alignItems="center" spacing={2}>

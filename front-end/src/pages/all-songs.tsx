@@ -261,7 +261,7 @@ export default function AllSongsPage({
               <AppBrand />
               <Typography variant="h2">All Songs A-Z</Typography>
               <Typography color="text.secondary">
-                {pagination ? `${pagination.total} songs` : "Loading songs"}
+                {pagination ? `${pagination.total} songs` : "Browse the archive"}
               </Typography>
             </Stack>
             <ProfileAvatarButton
