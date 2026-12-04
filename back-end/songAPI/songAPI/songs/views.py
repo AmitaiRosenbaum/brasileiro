@@ -49,6 +49,20 @@ def build_b2_client():
     )
 
 
+def generate_song_urls(songs):
+    client = build_b2_client()
+    return {
+        song.id: client.generate_presigned_url(
+            ClientMethod='get_object',
+            Params={
+                'Bucket': settings.AWS_STORAGE_BUCKET_NAME,
+                'Key': get_song_storage_key(song),
+            },
+        )
+        for song in songs
+    }
+
+
 def build_manifest_key():
     prefix = settings.B2_SONGS_PREFIX.strip('/')
     if not prefix:
@@ -693,17 +707,9 @@ def get_song_url(request):
         if len(songs_by_id) != len(requested_ids):
             return Response({'message': 'song not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        client = build_b2_client()
-        urls = {
-            song_id: client.generate_presigned_url(
-                ClientMethod='get_object',
-                Params={
-                    'Bucket': settings.AWS_STORAGE_BUCKET_NAME,
-                    'Key': get_song_storage_key(songs_by_id[song_id]),
-                },
-            )
-            for song_id in requested_ids
-        }
+        urls = generate_song_urls(
+            [songs_by_id[song_id] for song_id in requested_ids]
+        )
         return Response({'urls': urls})
 
     if song_id:
@@ -752,8 +758,11 @@ def get_all_available_songs(request):
             .filter(name=selected_song.name, artist_text=selected_song.artist_text)
             .order_by('name', 'artist_text', 'version', 'id')
         )
-        grouped_songs = get_grouped_songs(query)
-        return Response({'data': grouped_songs}, status=status.HTTP_200_OK)
+        songs = list(query)
+        response_data = {'data': get_grouped_songs(songs)}
+        if parse_bool(request.query_params.get('include_urls', False)):
+            response_data['urls'] = generate_song_urls(songs)
+        return Response(response_data, status=status.HTTP_200_OK)
 
     should_paginate = any(
         param in request.query_params

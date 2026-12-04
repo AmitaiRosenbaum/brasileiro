@@ -74,6 +74,7 @@ export default function SongDetailPage({
     data: songs,
     error: songError,
     mutate: refreshSong,
+    urls: bundledSongUrls,
   } = useSong(songId || null, legacySongKey);
   const song = songs?.[0] ?? null;
   const isStaff = currentUser?.is_staff === true;
@@ -94,14 +95,16 @@ export default function SongDetailPage({
     data: songUrls,
     error: pdfError,
     hasLoaded: haveSongUrlsLoaded,
-  } = useSongUrls(song?.versions ?? []);
+  } = useSongUrls(song?.versions ?? [], bundledSongUrls);
   const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
   const isSongPending = Boolean(songId || legacySongKey) &&
     songs === undefined &&
     !songError;
-  const isPdfPending = Boolean(selectedVersion) &&
-    !haveSongUrlsLoaded &&
-    !pdfError;
+  const pdfFailure =
+    (Boolean(selectedVersion) && haveSongUrlsLoaded && !songUrl) ||
+    Boolean(pdfError);
+  const [showPdfError, setShowPdfError] = useState(false);
+  const isPdfPending = Boolean(selectedVersion) && !songUrl && !showPdfError;
   const usePdfJsViewer = isIPadDevice();
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
@@ -125,6 +128,14 @@ export default function SongDetailPage({
     severity: "success" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setShowPdfError(pdfFailure),
+      pdfFailure ? 1500 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [pdfFailure]);
 
   const availablePlaylists = useMemo(
     () => currentUser?.playlists ?? [],

@@ -23,6 +23,7 @@ const endpoints = {
 
 export type AllSongsParams = {
   id?: number;
+  include_urls?: boolean;
   key?: string;
   mode?: "title" | "artist";
   page?: number;
@@ -41,7 +42,7 @@ async function fetchSongUrls(songIds: number[]) {
 }
 
 export async function preloadSong(songId: number) {
-  const songParams = { id: songId };
+  const songParams = { id: songId, include_urls: true };
   const songKey = [endpoints.allSongs, songParams] as const;
   const songRequest = axiosFetch<AllSongsType>(endpoints.allSongs, songParams);
   await mutate(songKey, songRequest, { revalidate: false });
@@ -49,6 +50,13 @@ export async function preloadSong(songId: number) {
   const songResponse = await songRequest;
   const songIds = songResponse?.data[0]?.versions.map((version) => version.id);
   if (!songIds?.length) {
+    return;
+  }
+
+  if (songResponse?.urls) {
+    await mutate([endpoints.songUrl, songIds], songResponse.urls, {
+      revalidate: false,
+    });
     return;
   }
 
@@ -74,10 +82,13 @@ export function useSongUrl(song: SongType | SongVersionType | null) {
   return { data: data && (data.url as string), ...other };
 }
 
-export function useSongUrls(songs: SongVersionType[]) {
+export function useSongUrls(
+  songs: SongVersionType[],
+  initialUrls?: Record<number, string>,
+) {
   const songIds = songs.map((song) => song.id);
   const { data, ...other } = useSWR(
-    songIds.length ? [endpoints.songUrl, songIds] : null,
+    songIds.length && !initialUrls ? [endpoints.songUrl, songIds] : null,
     ([_endpoint, songIds]) => fetchSongUrls(songIds),
     {
       revalidateOnFocus: false,
@@ -86,7 +97,11 @@ export function useSongUrls(songs: SongVersionType[]) {
     },
   );
 
-  return { data: data ?? {}, hasLoaded: data !== undefined, ...other };
+  return {
+    data: initialUrls ?? data ?? {},
+    hasLoaded: initialUrls !== undefined || data !== undefined,
+    ...other,
+  };
 }
 
 export function useAllSongs(
@@ -104,7 +119,11 @@ export function useAllSongs(
 }
 
 export function useSong(songId: number | null, songKey?: string | null) {
-  const params = songId ? { id: songId } : songKey ? { key: songKey } : null;
+  const params = songId
+    ? { id: songId, include_urls: true }
+    : songKey
+      ? { key: songKey, include_urls: true }
+      : null;
   const { data, ...other } = useSWR(
     params ? [endpoints.allSongs, params] : null,
     ([endpoint, params]) => axiosFetch<AllSongsType>(endpoint, params),
@@ -115,7 +134,7 @@ export function useSong(songId: number | null, songKey?: string | null) {
     },
   );
 
-  return { data: data && data.data, ...other };
+  return { data: data && data.data, urls: data?.urls, ...other };
 }
 
 export function useSongSearch(search: string, limit = 8) {

@@ -28,6 +28,7 @@ export type SongVersionType = {
 
 export type AllSongsType = {
   data: SongType[];
+  urls?: Record<number, string>;
   pagination?: {
     page: number;
     page_size: number;

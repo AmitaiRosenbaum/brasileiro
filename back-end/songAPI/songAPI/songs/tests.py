@@ -152,6 +152,39 @@ class SongsAuthenticationTests(TestCase):
         self.assertEqual(response.data['data'][0]['versions'][0]['book_song_index'], 12)
         self.assertEqual(Song.objects.count(), 1)
 
+    @patch('songAPI.songs.views.build_b2_client')
+    def test_song_detail_can_include_all_version_urls(self, mock_build_client):
+        self.client.force_authenticate(user=self.user)
+        songs = [
+            Song.objects.create(
+                name='Wave',
+                version=version,
+                artist_text='Tom Jobim',
+                file=f'wave-{version}.pdf',
+            )
+            for version in [1, 2]
+        ]
+        client = mock_build_client.return_value
+        client.generate_presigned_url.side_effect = [
+            'https://files.example/wave-1',
+            'https://files.example/wave-2',
+        ]
+
+        response = self.client.get(
+            '/songs/getAllSongs',
+            {'id': songs[0].id, 'include_urls': 'true'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data['urls'],
+            {
+                songs[0].id: 'https://files.example/wave-1',
+                songs[1].id: 'https://files.example/wave-2',
+            },
+        )
+        mock_build_client.assert_called_once_with()
+
     def test_recently_opened_songs_are_ordered_and_scoped_to_user(self):
         other_user = User.objects.create_user(username='other-song-tester')
         artist = Artist.objects.create(name='Tom Jobim')
