@@ -8,6 +8,13 @@ remote_dir="${DEPLOY_REMOTE_DIR:-/home/ubuntu/brasileiro}"
 image_repository="${BACKEND_IMAGE:-ghcr.io/amitairosenbaum/brasileiro-django}"
 release="${1:-$(git -C "$repo_dir" rev-parse --short=7 HEAD)}"
 image="${image_repository}:${release}"
+image_archive="$(mktemp "/tmp/brasileiro-backend-${release}.XXXXXX.tar.gz")"
+remote_archive="/tmp/brasileiro-backend-${release}.tar.gz"
+
+cleanup() {
+  rm -f "$image_archive"
+}
+trap cleanup EXIT
 
 if ! git -C "$repo_dir" diff --quiet || ! git -C "$repo_dir" diff --cached --quiet; then
   echo "Tracked files have uncommitted changes. Commit and test them before deploying." >&2
@@ -22,8 +29,30 @@ fi
 echo "Building backend image ${image}"
 docker build --tag "$image" "$repo_dir/back-end"
 
-echo "Transferring backend image to ${deploy_host}"
-docker save "$image" | gzip | ssh "$deploy_host" 'gunzip | docker load'
+echo "Compressing backend image"
+docker save "$image" | gzip > "$image_archive"
+echo "Transferring $(du -h "$image_archive" | cut -f1) image archive to ${deploy_host}"
+rsync \
+  --partial \
+  --info=progress2 \
+  -e "ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6" \
+  "$image_archive" \
+  "${deploy_host}:${remote_archive}"
+
+echo "Loading backend image on ${deploy_host}"
+ssh \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=6 \
+  "$deploy_host" \
+  bash -s -- "$remote_archive" <<'REMOTE_LOAD'
+set -euo pipefail
+
+archive="$1"
+exec 9>/tmp/brasileiro-docker-load.lock
+flock -w 300 9
+gunzip -c "$archive" | docker load
+rm -f "$archive"
+REMOTE_LOAD
 
 echo "Backing up, migrating, and switching the backend"
 ssh "$deploy_host" bash -s -- "$remote_dir" "$image" "$release" <<'REMOTE_SCRIPT'

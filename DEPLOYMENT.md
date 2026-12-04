@@ -35,7 +35,8 @@ The script refuses to deploy uncommitted tracked changes or a commit that is not
 on `origin/main`. It then:
 
 1. tags the backend image with the Git commit;
-2. transfers it directly to Oracle (so GHCR authentication is not required);
+2. uploads a compressed, resumable image archive to Oracle (so GHCR
+   authentication is not required) and loads it under a deployment lock;
 3. creates a timestamped-by-release PostgreSQL backup;
 4. saves the previous Compose file;
 5. runs migrations in a one-off container;
