@@ -72,7 +72,7 @@ export default function SongDetailPage({
   const legacySongKey = searchParams.get("key");
   const {
     data: songs,
-    isLoading: isSongsLoading,
+    error: songError,
     mutate: refreshSong,
   } = useSong(songId || null, legacySongKey);
   const song = songs?.[0] ?? null;
@@ -90,10 +90,18 @@ export default function SongDetailPage({
     song?.versions.find((version) => version.id === selectedVersionId) ??
     initialVersion;
   const selectedBook = selectedVersion?.book ?? null;
-  const { data: songUrls, isLoading: isPdfLoading } = useSongUrls(
-    song?.versions ?? [],
-  );
+  const {
+    data: songUrls,
+    error: pdfError,
+    hasLoaded: haveSongUrlsLoaded,
+  } = useSongUrls(song?.versions ?? []);
   const songUrl = selectedVersion ? songUrls[selectedVersion.id] : undefined;
+  const isSongPending = Boolean(songId || legacySongKey) &&
+    songs === undefined &&
+    !songError;
+  const isPdfPending = Boolean(selectedVersion) &&
+    !haveSongUrlsLoaded &&
+    !pdfError;
   const usePdfJsViewer = isIPadDevice();
   const [isPlaylistDialogOpen, setIsPlaylistDialogOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
@@ -364,7 +372,7 @@ export default function SongDetailPage({
             </Stack>
           </Stack>
 
-          {isSongsLoading ? (
+          {isSongPending ? (
             <Stack spacing={2.5} alignItems="center">
               <Stack spacing={1} sx={{ width: pdfFrameWidth }}>
                 <Skeleton height={72} width="68%" />
@@ -730,7 +738,7 @@ export default function SongDetailPage({
                     justifyContent="center"
                     sx={{ py: 10 }}
                   >
-                    {isPdfLoading ? (
+                    {isPdfPending ? (
                       <Skeleton
                         variant="rectangular"
                         sx={{ width: "100%", minHeight: 360 }}

@@ -1,4 +1,4 @@
-import { Autocomplete, CircularProgress, TextField } from "@mui/material";
+import { Autocomplete, TextField } from "@mui/material";
 import { useState, type SyntheticEvent } from "react";
 import type { SongType } from "../../types/songs";
 import { useSongSearch } from "../../api/hooks/songs";
@@ -12,7 +12,7 @@ export default function SongSelector({
 }) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const { data, isLoading } = useSongSearch(inputValue);
+  const { data, isPending } = useSongSearch(inputValue);
 
   const getOptionLabel = (song: SongType): string => {
     if (!song.artists || !song.artists.length) {
@@ -25,7 +25,7 @@ export default function SongSelector({
   return (
     <Autocomplete
       disablePortal
-      open={open && inputValue.trim().length > 0}
+      open={open && inputValue.trim().length > 0 && !isPending}
       options={data ?? []}
       value={song}
       inputValue={inputValue}
@@ -36,7 +36,6 @@ export default function SongSelector({
       getOptionLabel={getOptionLabel}
       isOptionEqualToValue={(option, value) => option.id === value.id}
       fullWidth
-      loading={isLoading}
       noOptionsText={inputValue.trim() ? "No songs found" : ""}
       renderInput={(params) => (
         <TextField
@@ -51,14 +50,7 @@ export default function SongSelector({
                 minHeight: 58,
                 fontSize: 17,
               },
-              endAdornment: (
-                <>
-                  {isLoading && open ? (
-                    <CircularProgress color="inherit" size={20} />
-                  ) : null}
-                  {params.InputProps.endAdornment}
-                </>
-              ),
+              endAdornment: params.InputProps.endAdornment,
             },
           }}
         />

@@ -73,5 +73,6 @@ export async function axiosFetch<ResponseType>(
     return response.data as ResponseType;
   } catch (error) {
     console.error(`Error fetching from endpoint ${endpoint}`, error);
+    throw error;
   }
 }

@@ -127,12 +127,13 @@ export function useSongSearch(search: string, limit = 8) {
       ? [endpoints.allSongs, { search: debouncedSearch, page_size: limit }]
       : null,
     ([endpoint, params]) => axiosFetch<AllSongsType>(endpoint, params),
+    { keepPreviousData: true },
   );
 
   return {
-    data: isDebouncing ? [] : (data?.data ?? []),
+    data: data?.data ?? [],
     ...other,
-    isLoading: isDebouncing || other.isLoading,
+    isPending: isDebouncing || other.isLoading,
   };
 }
 
